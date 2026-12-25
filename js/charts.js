@@ -23,8 +23,10 @@ WFV.charts = {
 
   renderAreaSalesChart(container, series, sym = '₹', dark = false) {
     if (!container) return;
-    if (!series || !series.length) {
-      container.innerHTML = '<div class="empty-state">No sales recorded yet.</div>';
+    const hasActivity = Boolean(series && series.some((d) => Number(d.sales || 0) > 0 || Number(d.outflow || 0) > 0));
+    if (!series || !series.length || !hasActivity) {
+      container.className = '';
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📈</div><h4>No revenue recorded yet</h4><p>Record a sale or invoice to see your daily sales curve.</p></div>';
       return;
     }
     const w = 640, h = 220, padL = 44, padR = 16, padT = 18, padB = 34;
@@ -93,8 +95,10 @@ WFV.charts = {
 
   renderWeeklyBars(container, series, sym = '₹') {
     if (!container) return;
-    if (!series || !series.length) {
-      container.innerHTML = '<div class="empty-state">No weekly data yet.</div>';
+    const hasRev = Boolean(series && series.some((d) => Number(d.revenue || 0) > 0));
+    if (!series || !series.length || !hasRev) {
+      container.className = '';
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><h4>No revenue recorded yet</h4><p>Weekly bars will appear after your first recorded sale.</p></div>';
       return;
     }
     const w = 420, h = 190, padL = 16, padR = 16, padT = 22, padB = 34;

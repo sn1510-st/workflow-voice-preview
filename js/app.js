@@ -60,10 +60,13 @@ WFV.app = {
   },
 
   enterAuthenticated(payload) {
+    WFV.voice.resetForAccountChange({ closePanel: true });
     WFV.state.user = payload.user;
     WFV.state.businesses = payload.businesses || [];
     const active = WFV.state.businesses.find((b) => b.id === payload.user.active_business_id) || WFV.state.businesses[0];
     WFV.state.activeBusiness = active || null;
+    WFV.state.viewHistory = [];
+    WFV.state.txFilter = 'all';
 
     if (!active || !active.setup_completed || payload.needs_setup) {
       this.openWizardForBusiness(active);
@@ -224,7 +227,8 @@ WFV.app = {
   },
 
   seedWizardStarters(type) {
-    const mod = WFV.state.catalog && WFV.state.catalog.modules && WFV.state.catalog.modules[type];
+    const isDemo = Boolean(WFV.state.user && WFV.state.user.is_demo);
+    const mod = isDemo && WFV.state.catalog && WFV.state.catalog.modules && WFV.state.catalog.modules[type];
     WFV.state.wizardProducts = mod ? mod.starter_products.map((p) => ({ ...p })) : [];
     WFV.state.wizardCustomers = [];
     this.renderWizardProducts();
@@ -345,9 +349,14 @@ WFV.app = {
     document.getElementById('mobile-menu-btn').addEventListener('click', () => document.getElementById('sidebar').classList.add('open'));
     document.getElementById('mobile-close-sidebar').addEventListener('click', () => document.getElementById('sidebar').classList.remove('open'));
     document.getElementById('logout-btn').addEventListener('click', async () => {
-      WFV.voice.stopContinuousMode(false);
+      WFV.voice.resetForAccountChange({ closePanel: true });
       await WFV.api.post('/api/auth/logout');
       WFV.state.user = null;
+      WFV.state.businesses = [];
+      WFV.state.activeBusiness = null;
+      WFV.state.viewHistory = [];
+      WFV.state.txFilter = 'all';
+      WFV.state.showWelcomeVoice = false;
       this.showScreen('auth');
     });
     document.getElementById('business-select').addEventListener('change', async (e) => {

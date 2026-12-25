@@ -12,25 +12,31 @@ WFV.views = {
     const sym = this.sym();
     const prompts = (biz.module_config && biz.module_config.voice_prompts) || [];
     const features = (biz.module_config && biz.module_config.features) || {};
+    const isDemo = Boolean(dash.is_demo || biz.is_demo);
+    const hasRevenue = Number(k.total_revenue || 0) > 0 || Number(k.today_orders || 0) > 0;
 
     root.innerHTML = `
       <section class="hero-banner">
         <div>
           <div class="hero-banner-kicker">
             <span class="pulse-dot lime"></span>
-            ${WFV.esc(biz.name)} · Live Revenue
+            ${WFV.esc(biz.name)} · ${isDemo ? 'Demo Sample Data' : (hasRevenue ? 'Preview Workspace' : 'Fresh Workspace')}
           </div>
           <div class="hero-banner-value">${WFV.money(k.today_sales, sym)}</div>
           <div class="hero-banner-sub">
-            Today across <strong>${k.today_orders}</strong> orders · Total revenue <strong>${WFV.money(k.total_revenue, sym)}</strong> · Month est. net <strong>${WFV.money(k.month_profit_est, sym)}</strong>
+            ${hasRevenue
+              ? `Today across <strong>${k.today_orders}</strong> orders · Total revenue <strong>${WFV.money(k.total_revenue, sym)}</strong> · Month est. net <strong>${WFV.money(k.month_profit_est, sym)}</strong>${isDemo ? ' · <em>Sample Data Only</em>' : ''}`
+              : 'No revenue recorded yet — record your first sale or invoice to start tracking.'}
           </div>
           <div class="hero-quick-prompts">
             ${prompts.slice(0, 4).map((p) => `<button class="prompt-chip" data-voice-run="${WFV.esc(p)}" type="button">🎙 "${WFV.esc(p)}"</button>`).join('')}
           </div>
         </div>
         <div>
-          <div style="font-size:12px;opacity:0.72;margin-bottom:6px;font-weight:600;">14-Day Momentum</div>
-          ${WFV.charts.renderMiniSparkline(dash.charts.daily_sales)}
+          <div style="font-size:12px;opacity:0.72;margin-bottom:6px;font-weight:600;">14-Day Momentum${isDemo ? ' (Demo)' : ''}</div>
+          ${hasRevenue
+            ? WFV.charts.renderMiniSparkline(dash.charts.daily_sales)
+            : '<div style="height:68px;display:flex;align-items:center;opacity:0.72;font-size:12.5px;border:1px dashed rgba(255,253,248,0.28);border-radius:12px;padding:0 14px;">No revenue recorded yet</div>'}
           <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px;opacity:0.8;">
             <span>7-day revenue: <strong>${WFV.money(k.week_revenue, sym)}</strong></span>
             <span>This month: <strong>${WFV.money(k.month_revenue, sym)}</strong></span>
@@ -40,9 +46,9 @@ WFV.views = {
 
       <section class="kpi-grid">
         <div class="kpi-card surface-ivory">
-          <div class="kpi-label">Total Revenue</div>
+          <div class="kpi-label">Total Revenue${isDemo ? ' (Demo)' : ''}</div>
           <div class="kpi-val">${WFV.money(k.total_revenue, sym)}</div>
-          <div class="kpi-foot">${k.month_growth_pct >= 0 ? '↗' : '↘'} Month ${WFV.money(k.month_revenue, sym)}</div>
+          <div class="kpi-foot">${hasRevenue ? `${k.month_growth_pct >= 0 ? '↗' : '↘'} Month ${WFV.money(k.month_revenue, sym)}` : 'No revenue recorded yet'}</div>
         </div>
         <div class="kpi-card surface-coral">
           <div class="kpi-label">Outstanding Dues</div>
@@ -309,32 +315,36 @@ WFV.views = {
       <section class="grid-2-even">
         <div class="panel sage">
           <div class="panel-head"><h3>Monthly Customer Accounts</h3></div>
-          <div class="table-wrap"><table class="ledger">
-            <thead><tr><th>Customer</th><th>Deliveries</th><th>Total Qty</th><th>Month Bill</th><th>Balance Due</th></tr></thead>
-            <tbody>
-              ${data.monthly_accounts.map((a) => `<tr>
-                <td style="font-weight:700;">${WFV.esc(a.customer_name)}</td>
-                <td class="mono">${a.deliveries}</td>
-                <td class="mono">${Number(a.total_qty).toFixed(1)} L</td>
-                <td class="mono">${WFV.money(a.monthly_bill, sym)}</td>
-                <td><span class="pill ${a.balance_due > 0 ? 'pill-coral' : 'pill-success'}">${WFV.money(a.balance_due, sym)}</span></td>
-              </tr>`).join('')}
-            </tbody>
-          </table></div>
+          ${data.monthly_accounts && data.monthly_accounts.length
+            ? `<div class="table-wrap"><table class="ledger">
+              <thead><tr><th>Customer</th><th>Deliveries</th><th>Total Qty</th><th>Month Bill</th><th>Balance Due</th></tr></thead>
+              <tbody>
+                ${data.monthly_accounts.map((a) => `<tr>
+                  <td style="font-weight:700;">${WFV.esc(a.customer_name)}</td>
+                  <td class="mono">${a.deliveries}</td>
+                  <td class="mono">${Number(a.total_qty).toFixed(1)} L</td>
+                  <td class="mono">${WFV.money(a.monthly_bill, sym)}</td>
+                  <td><span class="pill ${a.balance_due > 0 ? 'pill-coral' : 'pill-success'}">${WFV.money(a.balance_due, sym)}</span></td>
+                </tr>`).join('')}
+              </tbody>
+            </table></div>`
+            : '<div class="empty-state"><div class="empty-icon">👥</div><h4>No monthly accounts yet</h4><p>Add customers to start tracking monthly milk bills.</p></div>'}
         </div>
         <div class="panel ivory">
           <div class="panel-head"><h3>Recent Daily Deliveries</h3></div>
-          <div class="table-wrap"><table class="ledger">
-            <thead><tr><th>Date</th><th>Customer</th><th>Item</th><th>Amount</th></tr></thead>
-            <tbody>
-              ${data.supplies.slice(0, 14).map((s) => `<tr>
-                <td class="mono">${WFV.esc(s.supply_date)}</td>
-                <td style="font-weight:600;">${WFV.esc(s.customer_name)}</td>
-                <td>${s.quantity} ${WFV.esc(s.unit)} ${WFV.esc(s.product_name)}</td>
-                <td class="mono">${WFV.money(s.total_amount, sym)}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table></div>
+          ${data.supplies && data.supplies.length
+            ? `<div class="table-wrap"><table class="ledger">
+              <thead><tr><th>Date</th><th>Customer</th><th>Item</th><th>Amount</th></tr></thead>
+              <tbody>
+                ${data.supplies.slice(0, 14).map((s) => `<tr>
+                  <td class="mono">${WFV.esc(s.supply_date)}</td>
+                  <td style="font-weight:600;">${WFV.esc(s.customer_name)}</td>
+                  <td>${s.quantity} ${WFV.esc(s.unit)} ${WFV.esc(s.product_name)}</td>
+                  <td class="mono">${WFV.money(s.total_amount, sym)}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table></div>`
+            : '<div class="empty-state"><div class="empty-icon">🥛</div><h4>No deliveries yet</h4><p>Log your first daily milk delivery to start billing.</p></div>'}
         </div>
       </section>`;
 
@@ -358,7 +368,7 @@ WFV.views = {
             <td class="mono">${WFV.money(b.amount, sym)}</td>
             <td><span class="pill pill-lime">${WFV.esc(b.status)}</span></td>
           </tr>`).join('')}</tbody>
-        </table></div>` : '<div class="empty-state"><div class="empty-icon">📅</div><h4>No bookings scheduled</h4><p>Create your first client booking to get started.</p></div>'}
+        </table></div>` : '<div class="empty-state"><div class="empty-icon">📅</div><h4>No bookings yet</h4><p>No tasks yet. Create your first client booking or task to get started.</p></div>'}
       </div>`;
     root.querySelector('#add-booking-btn').addEventListener('click', () => WFV.app.openBookingModal());
   },
@@ -483,6 +493,10 @@ WFV.views = {
       undoBtn.addEventListener('click', async () => {
         try {
           const res = await WFV.api.post(`/api/businesses/${WFV.state.activeBusiness.id}/transactions/undo`);
+          if (!res.reverted) {
+            WFV.toast('No transactions to undo.');
+            return;
+          }
           WFV.toast(`Undid: ${res.reverted.description}`);
           WFV.app.refreshActiveData();
         } catch (err) {

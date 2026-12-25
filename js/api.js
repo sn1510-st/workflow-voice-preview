@@ -442,21 +442,36 @@ window.WFV = window.WFV || {};
     void r4; void r5; void r7;
   }
 
-  function createDemoStore() {
-    const store = {
+  function createEmptyAccount(user, initialBiz) {
+    return {
+      profileKind: 'custom',
+      user: { ...user, is_demo: false },
+      businesses: initialBiz ? [{ ...initialBiz, is_demo: false }] : [],
+      products: [],
+      customers: [],
+      transactions: [],
+      dairySupplies: [],
+      bookings: [],
+      reorder: [],
+      activity: [],
+      voiceMessages: {},
+    };
+  }
+
+  function createDemoAccount() {
+    const acct = {
       profileKind: 'demo',
-      loggedIn: false,
-      nextId: 500,
       user: {
         id: 1,
         full_name: 'Ananya Kulkarni',
         email: 'demo@example.invalid',
         phone: 'Demo only',
         active_business_id: 1,
+        is_demo: true,
       },
       businesses: [
-        { id: 1, owner_id: 1, name: 'Shree Lakshmi Kirana', business_type: 'retail', currency: 'INR', currency_symbol: '₹', preferred_language: 'en-IN', address: 'FC Road, Pune (Demo)', setup_completed: 1 },
-        { id: 2, owner_id: 1, name: 'Gokul Fresh Dairy', business_type: 'dairy', currency: 'INR', currency_symbol: '₹', preferred_language: 'en-IN', address: 'Kothrud, Pune (Demo)', setup_completed: 1 },
+        { id: 1, owner_id: 1, name: 'Shree Lakshmi Kirana', business_type: 'retail', currency: 'INR', currency_symbol: '₹', preferred_language: 'en-IN', address: 'FC Road, Pune (Demo)', setup_completed: 1, is_demo: true },
+        { id: 2, owner_id: 1, name: 'Gokul Fresh Dairy', business_type: 'dairy', currency: 'INR', currency_symbol: '₹', preferred_language: 'en-IN', address: 'Kothrud, Pune (Demo)', setup_completed: 1, is_demo: true },
       ],
       products: [],
       customers: [],
@@ -467,70 +482,135 @@ window.WFV = window.WFV || {};
       activity: [],
       voiceMessages: {},
     };
-    seedBusinessSampleData(store, store.businesses[0]);
-    seedBusinessSampleData(store, store.businesses[1]);
-    return store;
+    seedBusinessSampleData(acct, acct.businesses[0]);
+    seedBusinessSampleData(acct, acct.businesses[1]);
+    return acct;
+  }
+
+  function createInitialRootStore() {
+    return {
+      version: 2,
+      nextId: 600,
+      session: { loggedIn: false, accountKey: null },
+      accounts: {
+        demo: createDemoAccount(),
+      },
+    };
+  }
+
+  function normalizeAccountShape(acct, fallbackKind = 'custom') {
+    if (!acct || typeof acct !== 'object' || !acct.user || !Array.isArray(acct.businesses)) return null;
+    const isDemo = (acct.profileKind || fallbackKind) === 'demo';
+    return {
+      profileKind: isDemo ? 'demo' : 'custom',
+      user: { ...acct.user, is_demo: isDemo },
+      businesses: acct.businesses.map((b) => ({ ...b, is_demo: isDemo })),
+      products: Array.isArray(acct.products) ? acct.products : [],
+      customers: Array.isArray(acct.customers) ? acct.customers : [],
+      transactions: Array.isArray(acct.transactions) ? acct.transactions : [],
+      dairySupplies: Array.isArray(acct.dairySupplies) ? acct.dairySupplies : [],
+      bookings: Array.isArray(acct.bookings) ? acct.bookings : [],
+      reorder: Array.isArray(acct.reorder) ? acct.reorder : [],
+      activity: Array.isArray(acct.activity) ? acct.activity : [],
+      voiceMessages: acct.voiceMessages && typeof acct.voiceMessages === 'object' ? acct.voiceMessages : {},
+    };
   }
 
   function loadStore() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return createDemoStore();
+      if (!raw) return createInitialRootStore();
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object' || !parsed.user || !Array.isArray(parsed.businesses)) {
-        return createDemoStore();
+      if (!parsed || typeof parsed !== 'object') return createInitialRootStore();
+
+      // V2 multi-account schema
+      if (parsed.version === 2 && parsed.accounts && typeof parsed.accounts === 'object') {
+        const accounts = {};
+        Object.entries(parsed.accounts).forEach(([key, acct]) => {
+          const clean = normalizeAccountShape(acct, key === 'demo' ? 'demo' : 'custom');
+          if (clean) accounts[key] = clean;
+        });
+        if (!accounts.demo) accounts.demo = createDemoAccount();
+        const sessionKey = parsed.session && parsed.session.accountKey && accounts[parsed.session.accountKey]
+          ? parsed.session.accountKey
+          : null;
+        return {
+          version: 2,
+          nextId: Math.max(Number(parsed.nextId || 600), 600),
+          session: {
+            loggedIn: Boolean(parsed.session && parsed.session.loggedIn && sessionKey),
+            accountKey: sessionKey,
+          },
+          accounts,
+        };
       }
-      return {
-        profileKind: parsed.profileKind || 'demo',
-        loggedIn: Boolean(parsed.loggedIn),
-        nextId: Number(parsed.nextId || 500),
-        user: parsed.user,
-        businesses: parsed.businesses,
-        products: Array.isArray(parsed.products) ? parsed.products : [],
-        customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-        dairySupplies: Array.isArray(parsed.dairySupplies) ? parsed.dairySupplies : [],
-        bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
-        reorder: Array.isArray(parsed.reorder) ? parsed.reorder : [],
-        activity: Array.isArray(parsed.activity) ? parsed.activity : [],
-        voiceMessages: parsed.voiceMessages && typeof parsed.voiceMessages === 'object' ? parsed.voiceMessages : {},
-      };
+
+      // Migrate V1 single-account storage without losing any existing user data
+      const migrated = createInitialRootStore();
+      migrated.nextId = Math.max(Number(parsed.nextId || 600), 600);
+      if (parsed.profileKind === 'custom' && parsed.user && parsed.user.email) {
+        const key = String(parsed.user.email).trim().toLowerCase();
+        const customAcct = normalizeAccountShape(parsed, 'custom');
+        if (customAcct) {
+          migrated.accounts[key] = customAcct;
+          migrated.session = {
+            loggedIn: Boolean(parsed.loggedIn),
+            accountKey: key,
+          };
+        }
+      } else if (parsed.profileKind === 'demo') {
+        const demoAcct = normalizeAccountShape(parsed, 'demo');
+        if (demoAcct) migrated.accounts.demo = demoAcct;
+        migrated.session = {
+          loggedIn: Boolean(parsed.loggedIn),
+          accountKey: parsed.loggedIn ? 'demo' : null,
+        };
+      }
+      return migrated;
     } catch {
-      return createDemoStore();
+      return createInitialRootStore();
     }
   }
 
+  let rootStore = loadStore();
+
   function saveStore() {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(rootStore));
     } catch {
       // Ignore storage quota / privacy mode errors; stay functional in memory.
     }
   }
 
-  let db = loadStore();
-  const nextId = () => getNextId(db);
-
-  function enrichBiz(b) {
-    const safeType = normalizeBusinessType(b.business_type, 'retail');
-    return { ...clone(b), business_type: safeType, module_config: clone(MODULES[safeType]) };
+  function getActiveAccount() {
+    if (!rootStore.session || !rootStore.session.loggedIn || !rootStore.session.accountKey) return null;
+    return rootStore.accounts[rootStore.session.accountKey] || null;
   }
 
-  function authPayload() {
-    const activeId = db.user.active_business_id;
-    const active = db.businesses.find((b) => b.id === activeId) || db.businesses[0] || null;
-    if (active) db.user.active_business_id = active.id;
+  const nextId = () => getNextId(rootStore);
+
+  function enrichBiz(b, acct) {
+    const safeType = normalizeBusinessType(b.business_type, 'retail');
+    const isDemo = Boolean((acct && acct.profileKind === 'demo') || b.is_demo);
+    return { ...clone(b), business_type: safeType, is_demo: isDemo, module_config: clone(MODULES[safeType]) };
+  }
+
+  function authPayload(acct) {
+    const activeId = acct.user.active_business_id;
+    const active = acct.businesses.find((b) => b.id === activeId) || acct.businesses[0] || null;
+    if (active) acct.user.active_business_id = active.id;
     return {
-      user: clone(db.user),
-      businesses: db.businesses.map(enrichBiz),
-      active_business: active ? enrichBiz(active) : null,
+      user: { ...clone(acct.user), is_demo: acct.profileKind === 'demo' },
+      businesses: acct.businesses.map((b) => enrichBiz(b, acct)),
+      active_business: active ? enrichBiz(active, acct) : null,
     };
   }
 
-  function computeDashboard(bizId) {
-    const prods = db.products.filter((p) => p.business_id === bizId && p.is_active);
-    const custs = db.customers.filter((c) => c.business_id === bizId && c.is_active);
-    const txs = db.transactions.filter((t) => t.business_id === bizId && t.status !== 'voided');
+  function computeDashboard(acct, bizId) {
+    const isDemo = acct.profileKind === 'demo';
+    const prods = acct.products.filter((p) => p.business_id === bizId && p.is_active);
+    const custs = acct.customers.filter((c) => c.business_id === bizId && c.is_active);
+    const txs = acct.transactions.filter((t) => t.business_id === bizId && t.status !== 'voided');
     const today = isoDay(0);
     const salesTxs = txs.filter((t) => ['sale', 'dairy_supply', 'service_invoice'].includes(t.tx_type));
     const todaySales = salesTxs.filter((t) => t.tx_date === today);
@@ -564,15 +644,19 @@ window.WFV = window.WFV || {};
     const expMap = {};
     txs.filter((t) => ['expense', 'purchase'].includes(t.tx_type)).forEach((t) => { expMap[t.category] = (expMap[t.category] || 0) + Number(t.amount); });
 
+    const prevMonthRev = monthSales > 0 && isDemo ? Math.round(monthSales * 0.86) : 0;
+    const growthPct = monthSales > 0 && isDemo ? 14.2 : 0;
+
     return {
+      is_demo: isDemo,
       kpis: {
         total_revenue: monthSales,
         today_sales: todaySales.reduce((s, t) => s + Number(t.amount || 0), 0),
         today_orders: todaySales.length,
         week_revenue: daily.slice(-7).reduce((s, x) => s + x.sales, 0),
         month_revenue: monthSales,
-        prev_month_revenue: Math.round(monthSales * 0.86),
-        month_growth_pct: 14.2,
+        prev_month_revenue: prevMonthRev,
+        month_growth_pct: growthPct,
         month_expenses: monthExp,
         month_profit_est: monthSales - monthExp,
         payments_received_month: txs.filter((t) => t.tx_type === 'payment').reduce((s, t) => s + Number(t.amount || 0), 0),
@@ -593,22 +677,23 @@ window.WFV = window.WFV || {};
       },
       low_stock_items: clone(lowStock),
       expiring_soon: clone(expiringSoon),
-      recent_transactions: clone(db.transactions.filter((t) => t.business_id === bizId).slice(0, 10)),
-      activity_timeline: clone(db.activity.filter((a) => a.business_id === bizId).slice(0, 12)),
+      recent_transactions: clone(acct.transactions.filter((t) => t.business_id === bizId).slice(0, 10)),
+      activity_timeline: clone(acct.activity.filter((a) => a.business_id === bizId).slice(0, 12)),
     };
   }
 
-  function handleScriptedVoice(bizId, text) {
+  function handleScriptedVoice(acct, bizId, text) {
     const raw = String(text || '').trim();
     const low = raw.toLowerCase();
     const isHi = /[\u0900-\u097F]/.test(raw);
-    const biz = db.businesses.find((b) => b.id === bizId) || db.businesses[0];
-    const dash = computeDashboard(bizId);
+    const isDemo = acct.profileKind === 'demo';
+    const biz = acct.businesses.find((b) => b.id === bizId) || acct.businesses[0];
+    const dash = computeDashboard(acct, bizId);
     const sym = biz.currency_symbol || '₹';
 
     const pushLog = (role, msg, extra = {}) => {
-      db.voiceMessages[bizId] = db.voiceMessages[bizId] || [];
-      db.voiceMessages[bizId].push({ id: nextId(), role, text: msg, payload: extra, created_at: isoNow() });
+      acct.voiceMessages[bizId] = acct.voiceMessages[bizId] || [];
+      acct.voiceMessages[bizId].push({ id: nextId(), role, text: msg, payload: extra, created_at: isoNow() });
     };
     pushLog('user', raw);
 
@@ -620,25 +705,32 @@ window.WFV = window.WFV || {};
 
     if (low.includes('revenue') || low.includes('sales') || raw.includes('बिक्री')) {
       intent = 'today_revenue';
-      reply = isHi
-        ? `${biz.name} (डेमो डेटा): आज की बिक्री ${sym}${dash.kpis.today_sales.toLocaleString('en-IN')} (${dash.kpis.today_orders} ऑर्डर) है।`
-        : `${biz.name} sample preview: today's sales are ${sym}${dash.kpis.today_sales.toLocaleString('en-IN')} across ${dash.kpis.today_orders} orders.`;
+      if (dash.kpis.total_revenue === 0 && dash.kpis.today_orders === 0) {
+        reply = isHi
+          ? `${biz.name}: अभी कोई बिक्री दर्ज नहीं है (${sym}0)।`
+          : `${biz.name}: no revenue recorded yet (${sym}0 across 0 orders).`;
+      } else {
+        const tag = isDemo ? ' (Demo sample data)' : '';
+        reply = isHi
+          ? `${biz.name}${isDemo ? ' (डेमो डेटा)' : ''}: आज की बिक्री ${sym}${dash.kpis.today_sales.toLocaleString('en-IN')} (${dash.kpis.today_orders} ऑर्डर) है।`
+          : `${biz.name}${tag}: today's sales are ${sym}${dash.kpis.today_sales.toLocaleString('en-IN')} across ${dash.kpis.today_orders} orders.`;
+      }
     } else if (low.includes('low') || raw.includes('खत्म') || raw.includes('कम स्टॉक')) {
       intent = 'low_stock';
       navigate = 'inventory';
       const names = dash.low_stock_items.map((p) => p.name).slice(0, 4).join(', ');
       reply = isHi
-        ? `${dash.low_stock_items.length} डेमो सामान कम स्टॉक में हैं: ${names || 'कोई नहीं'}।`
-        : `${dash.low_stock_items.length} sample items are running low: ${names || 'none'}.`;
+        ? `${dash.low_stock_items.length} सामान कम स्टॉक में हैं: ${names || 'कोई नहीं'}।`
+        : `${dash.low_stock_items.length} item(s) are running low: ${names || 'none'}.`;
     } else if (low.includes('reorder')) {
       intent = 'reorder_list';
       navigate = 'reorder';
-      reply = `Opened the sample reorder list with ${dash.low_stock_items.length} suggested restock items.`;
+      reply = `Opened the reorder list with ${dash.low_stock_items.length} suggested restock item(s).`;
     } else if (low.includes('booking')) {
       intent = 'bookings';
       navigate = biz.business_type === 'services' ? 'bookings' : 'overview';
       reply = biz.business_type === 'services'
-        ? `Opening the sample bookings schedule for ${biz.name}.`
+        ? `Opening the bookings schedule for ${biz.name}.`
         : `Bookings are enabled for Service Studio businesses.`;
     } else if (low.includes('dairy') || low.includes('supply')) {
       intent = 'dairy_supply';
@@ -647,31 +739,35 @@ window.WFV = window.WFV || {};
         ? `Opening the daily milk supply tracker for ${biz.name}.`
         : `Daily milk supply is enabled for Dairy businesses.`;
     } else if (low.includes('ramesh') && (low.includes('paid') || low.includes('pay'))) {
-      const cust = db.customers.find((c) => c.business_id === bizId && c.name.toLowerCase().includes('ramesh'));
+      const cust = acct.customers.find((c) => c.business_id === bizId && c.name.toLowerCase().includes('ramesh'));
       if (cust) {
         const amt = 2000;
         cust.balance_due = Math.max(0, Number(cust.balance_due) - amt);
-        db.transactions.unshift({
+        acct.transactions.unshift({
           id: nextId(), business_id: bizId, tx_type: 'payment', amount: amt, paid_amount: amt,
           customer_id: cust.id, customer_name: cust.name, payment_method: 'cash', status: 'completed',
-          category: 'Payment', description: `Demo voice payment from ${cust.name}`, tx_date: isoDay(0), created_at: isoNow(), source: 'voice',
+          category: 'Payment', description: `${isDemo ? 'Demo voice payment' : 'Voice payment'} from ${cust.name}`, tx_date: isoDay(0), created_at: isoNow(), source: 'voice',
         });
-        db.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_payment', summary: `Preview payment: ${sym}${amt} from ${cust.name}`, entity_type: 'payment', entity_id: cust.id, source: 'voice', created_at: isoNow() });
+        acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_payment', summary: `${isDemo ? 'Preview payment' : 'Payment'}: ${sym}${amt} from ${cust.name}`, entity_type: 'payment', entity_id: cust.id, source: 'voice', created_at: isoNow() });
         refresh_dashboard = true;
-        reply = `Demo preview: recorded ${sym}${amt.toLocaleString('en-IN')} payment from ${cust.name}. Sample balance is now ${sym}${cust.balance_due.toLocaleString('en-IN')}.`;
+        reply = `${isDemo ? 'Demo preview: ' : ''}recorded ${sym}${amt.toLocaleString('en-IN')} payment from ${cust.name}. Balance is now ${sym}${cust.balance_due.toLocaleString('en-IN')}.`;
       } else {
         reply = `No customer named Ramesh found in ${biz.name}. Try "Show me today's revenue" or "Open customers".`;
       }
     } else if (low.includes('month') || low.includes('performance')) {
       intent = 'month_performance';
       navigate = 'reports';
-      reply = `${biz.name} sample monthly revenue is ${sym}${dash.kpis.month_revenue.toLocaleString('en-IN')} with estimated profit ${sym}${dash.kpis.month_profit_est.toLocaleString('en-IN')}.`;
+      if (dash.kpis.month_revenue === 0) {
+        reply = `${biz.name}: no revenue recorded yet this month (${sym}0).`;
+      } else {
+        reply = `${biz.name}${isDemo ? ' (Demo sample data)' : ''} monthly revenue is ${sym}${dash.kpis.month_revenue.toLocaleString('en-IN')} with estimated profit ${sym}${dash.kpis.month_profit_est.toLocaleString('en-IN')}.`;
+      }
     } else if (low.includes('customer')) {
       navigate = 'customers';
-      reply = `Opening the sample customers screen for ${biz.name}.`;
+      reply = `Opening the customers screen for ${biz.name}.`;
     } else if (low.includes('inventory')) {
       navigate = 'inventory';
-      reply = `Opening the sample inventory screen for ${biz.name}.`;
+      reply = `Opening the inventory screen for ${biz.name}.`;
     } else {
       reply = isHi
         ? 'यह एक इंटरैक्टिव UI प्रीव्यू है। आज़माएँ: "आज की कुल बिक्री कितनी हुई?", "कौन से प्रोडक्ट का स्टॉक कम है?"'
@@ -697,6 +793,16 @@ window.WFV = window.WFV || {};
     return res;
   }
 
+  function requireActiveAccount() {
+    const acct = getActiveAccount();
+    if (!acct) {
+      const err = new Error('Preview mode: click Sign In or Use Demo.');
+      err.status = 401;
+      throw err;
+    }
+    return acct;
+  }
+
   WFV.api = {
     async request(path, options = {}) {
       const method = (options.method || 'GET').toUpperCase();
@@ -709,28 +815,36 @@ window.WFV = window.WFV || {};
         return { currencies: clone(CURRENCIES), modules: clone(MODULES) };
       }
       if (cleanPath === '/api/auth/me') {
-        if (!db.loggedIn) {
-          const err = new Error('Preview mode: click Sign In or Use Demo.');
-          err.status = 401;
-          throw err;
-        }
-        return authPayload();
+        const acct = requireActiveAccount();
+        return authPayload(acct);
       }
       if (cleanPath === '/api/auth/login') {
         const identifier = String(body.identifier || '').trim().toLowerCase();
         if (identifier === 'demo@example.invalid' || identifier === 'demo') {
-          if (db.profileKind !== 'demo') {
-            db = createDemoStore();
-          }
+          if (!rootStore.accounts.demo) rootStore.accounts.demo = createDemoAccount();
+          rootStore.session = { loggedIn: true, accountKey: 'demo' };
+          saveStore();
+          return authPayload(rootStore.accounts.demo);
         }
-        db.loggedIn = true;
+        const matchEntry = Object.entries(rootStore.accounts).find(([key, acct]) => {
+          if (key === 'demo') return false;
+          const emailMatch = String(acct.user.email || '').trim().toLowerCase() === identifier;
+          const phoneMatch = acct.user.phone && acct.user.phone !== 'Demo only' && String(acct.user.phone).trim().toLowerCase() === identifier;
+          return key === identifier || emailMatch || phoneMatch;
+        });
+        if (!matchEntry) {
+          const err = new Error('No preview account found for that email. Please Create Account or click Use Demo.');
+          err.status = 401;
+          throw err;
+        }
+        rootStore.session = { loggedIn: true, accountKey: matchEntry[0] };
         saveStore();
-        return authPayload();
+        return authPayload(matchEntry[1]);
       }
       if (cleanPath === '/api/auth/signup') {
         const fullName = String(body.full_name || '').trim();
         const bizName = String(body.business_name || '').trim();
-        const email = String(body.email || '').trim() || 'preview@example.invalid';
+        const email = String(body.email || '').trim().toLowerCase();
         const password = String(body.password || '');
         const confirmPassword = String(body.confirm_password || '');
         if (!fullName) {
@@ -743,15 +857,29 @@ window.WFV = window.WFV || {};
           err.status = 400;
           throw err;
         }
+        if (!email) {
+          const err = new Error('Please enter your email address.');
+          err.status = 400;
+          throw err;
+        }
+        if (email === 'demo@example.invalid' || email === 'demo') {
+          const err = new Error('That email is reserved for the Demo account. Please use a different email.');
+          err.status = 400;
+          throw err;
+        }
+        if (Object.prototype.hasOwnProperty.call(rootStore.accounts, email)) {
+          const err = new Error('A preview account with this email already exists. Please Sign In instead.');
+          err.status = 400;
+          throw err;
+        }
         if (confirmPassword && password !== confirmPassword) {
           const err = new Error('Passwords do not match.');
           err.status = 400;
           throw err;
         }
         const selectedType = normalizeBusinessType(body.business_type);
-        const startId = Math.max(Number(db.nextId || 500), 500) + 1;
-        const userId = startId;
-        const bizId = startId + 1;
+        const userId = nextId();
+        const bizId = nextId();
         const newBiz = {
           id: bizId,
           owner_id: userId,
@@ -762,34 +890,25 @@ window.WFV = window.WFV || {};
           preferred_language: 'en-IN',
           address: '',
           setup_completed: 1,
+          is_demo: false,
         };
-        db = {
-          profileKind: 'custom',
-          loggedIn: true,
-          nextId: bizId + 10,
-          user: {
+        const acct = createEmptyAccount(
+          {
             id: userId,
             full_name: fullName,
             email,
             phone: 'Demo only',
             active_business_id: bizId,
           },
-          businesses: [newBiz],
-          products: [],
-          customers: [],
-          transactions: [],
-          dairySupplies: [],
-          bookings: [],
-          reorder: [],
-          activity: [],
-          voiceMessages: {},
-        };
-        seedBusinessSampleData(db, newBiz);
+          newBiz
+        );
+        rootStore.accounts[email] = acct;
+        rootStore.session = { loggedIn: true, accountKey: email };
         saveStore();
-        return { ...authPayload(), needs_setup: false };
+        return { ...authPayload(acct), needs_setup: false };
       }
       if (cleanPath === '/api/auth/logout') {
-        db.loggedIn = false;
+        rootStore.session = { loggedIn: false, accountKey: null };
         saveStore();
         return { ok: true };
       }
@@ -806,55 +925,57 @@ window.WFV = window.WFV || {};
         return { source: 'static_preview', voices: [{ id: 'preview-demo', display: 'Scripted Preview Voice', locales: ['en-IN', 'hi-IN'] }] };
       }
       if (cleanPath === '/api/businesses' && method === 'POST') {
+        const acct = requireActiveAccount();
         const selectedType = normalizeBusinessType(body.business_type);
         const curr = String(body.currency || 'INR').trim().toUpperCase();
         const b = {
           id: nextId(),
-          owner_id: db.user.id,
-          name: String(body.name || '').trim() || 'New Demo Business',
+          owner_id: acct.user.id,
+          name: String(body.name || '').trim() || 'New Business',
           business_type: selectedType,
           currency: curr,
           currency_symbol: currencySymbol(curr),
           preferred_language: body.preferred_language || 'en-IN',
           address: body.address || '',
           setup_completed: 0,
+          is_demo: acct.profileKind === 'demo',
         };
-        db.businesses.push(b);
-        db.user.active_business_id = b.id;
-        seedBusinessSampleData(db, b);
+        acct.businesses.push(b);
+        acct.user.active_business_id = b.id;
         saveStore();
-        return enrichBiz(b);
+        return enrichBiz(b, acct);
       }
 
       const mAct = cleanPath.match(/^\/api\/businesses\/(\d+)\/activate$/);
       if (mAct) {
+        const acct = requireActiveAccount();
         const id = Number(mAct[1]);
-        const found = db.businesses.find((x) => x.id === id);
+        const found = acct.businesses.find((x) => x.id === id);
         if (!found) {
           const err = new Error('Business not found.');
           err.status = 404;
           throw err;
         }
-        db.user.active_business_id = found.id;
+        acct.user.active_business_id = found.id;
         saveStore();
-        return { ok: true, active_business: enrichBiz(found) };
+        return { ok: true, active_business: enrichBiz(found, acct) };
       }
 
       const mBiz = cleanPath.match(/^\/api\/businesses\/(\d+)\/(.*)$/);
       if (mBiz) {
+        const acct = requireActiveAccount();
         const bizId = Number(mBiz[1]);
         const sub = mBiz[2];
-        const biz = db.businesses.find((x) => x.id === bizId);
+        const biz = acct.businesses.find((x) => x.id === bizId);
         if (!biz) {
           const err = new Error('Business not found.');
           err.status = 404;
           throw err;
         }
 
-        if (sub === 'dashboard') return computeDashboard(bizId);
+        if (sub === 'dashboard') return computeDashboard(acct, bizId);
         if (sub === 'setup' && method === 'POST') {
-          const prevType = biz.business_type;
-          const nextType = body.business_type ? normalizeBusinessType(body.business_type) : prevType;
+          const nextType = body.business_type ? normalizeBusinessType(body.business_type) : biz.business_type;
           const nextCurrency = String(body.currency || biz.currency || 'INR').trim().toUpperCase();
           biz.name = String(body.name || biz.name).trim() || biz.name;
           biz.business_type = nextType;
@@ -863,19 +984,14 @@ window.WFV = window.WFV || {};
           biz.preferred_language = body.preferred_language || biz.preferred_language || 'en-IN';
           biz.address = body.address !== undefined ? String(body.address).trim() : biz.address;
           biz.setup_completed = 1;
-          db.user.active_business_id = biz.id;
-
-          if (prevType !== nextType) {
-            clearBusinessData(db, bizId);
-            seedBusinessSampleData(db, biz);
-          }
+          acct.user.active_business_id = biz.id;
 
           if (Array.isArray(body.products) && body.products.length > 0) {
-            db.products = db.products.filter((p) => p.business_id !== bizId);
+            acct.products = acct.products.filter((p) => p.business_id !== bizId);
             body.products.forEach((p) => {
               const name = String(p.name || '').trim();
               if (!name) return;
-              db.products.push({
+              acct.products.push({
                 id: nextId(), business_id: bizId, name, sku: p.sku || '',
                 category: p.category || 'General', unit: p.unit || 'unit',
                 unit_price: Number(p.unit_price || 0), cost_price: Number(p.cost_price || 0),
@@ -889,7 +1005,7 @@ window.WFV = window.WFV || {};
             body.customers.forEach((c) => {
               const name = String(c.name || '').trim();
               if (!name) return;
-              db.customers.push({
+              acct.customers.push({
                 id: nextId(), business_id: bizId, name,
                 phone: c.phone ? 'Demo only' : '', address: '',
                 balance_due: Number(c.balance_due || 0), notes: '', is_active: 1,
@@ -897,10 +1013,10 @@ window.WFV = window.WFV || {};
             });
           }
           saveStore();
-          return { ok: true, business: enrichBiz(biz) };
+          return { ok: true, business: enrichBiz(biz, acct) };
         }
         if (sub === 'products' && method === 'GET') {
-          return { items: clone(db.products.filter((p) => p.business_id === bizId && p.is_active)) };
+          return { items: clone(acct.products.filter((p) => p.business_id === bizId && p.is_active)) };
         }
         if (sub === 'products' && method === 'POST') {
           const p = {
@@ -910,37 +1026,37 @@ window.WFV = window.WFV || {};
             is_service: body.is_service || biz.business_type === 'services' ? 1 : 0, is_active: 1,
             name: body.name || 'New Item', batch_number: body.batch_number || '', expiry_date: body.expiry_date || '',
           };
-          db.products.push(p);
+          acct.products.push(p);
           saveStore();
           return clone(p);
         }
         const mDelProd = sub.match(/^products\/(\d+)$/);
         if (mDelProd && method === 'DELETE') {
           const pid = Number(mDelProd[1]);
-          const p = db.products.find((x) => x.business_id === bizId && x.id === pid);
+          const p = acct.products.find((x) => x.business_id === bizId && x.id === pid);
           if (p) p.is_active = 0;
-          db.reorder.filter((r) => r.business_id === bizId && r.product_id === pid && r.status === 'open').forEach((r) => { r.status = 'dismissed'; });
+          acct.reorder.filter((r) => r.business_id === bizId && r.product_id === pid && r.status === 'open').forEach((r) => { r.status = 'dismissed'; });
           saveStore();
           return { ok: true };
         }
         if (sub === 'customers' && method === 'GET') {
-          return { items: clone(db.customers.filter((c) => c.business_id === bizId && c.is_active)) };
+          return { items: clone(acct.customers.filter((c) => c.business_id === bizId && c.is_active)) };
         }
         if (sub === 'customers' && method === 'POST') {
           const c = {
-            id: nextId(), business_id: bizId, name: body.name || 'Sample Customer',
+            id: nextId(), business_id: bizId, name: body.name || 'Customer',
             phone: body.phone ? 'Demo only' : '', address: body.address || '',
             balance_due: Number(body.balance_due || 0),
             daily_supply_item: body.daily_supply_item || '', daily_supply_qty: Number(body.daily_supply_qty || 0),
             notes: body.notes || '', is_active: 1,
           };
-          db.customers.push(c);
+          acct.customers.push(c);
           saveStore();
           return clone(c);
         }
         const mDelCust = sub.match(/^customers\/(\d+)\/delete$/);
         if (mDelCust && method === 'POST') {
-          const c = db.customers.find((x) => x.business_id === bizId && x.id === Number(mDelCust[1]));
+          const c = acct.customers.find((x) => x.business_id === bizId && x.id === Number(mDelCust[1]));
           if (c) c.is_active = 0;
           saveStore();
           return { ok: true };
@@ -949,13 +1065,13 @@ window.WFV = window.WFV || {};
           const qs = String(path || '').split('?')[1] || '';
           const params = new URLSearchParams(qs);
           const filterType = params.get('tx_type');
-          let items = db.transactions.filter((t) => t.business_id === bizId);
+          let items = acct.transactions.filter((t) => t.business_id === bizId);
           if (filterType && filterType !== 'all') items = items.filter((t) => t.tx_type === filterType);
           return { items: clone(items) };
         }
         if (sub === 'transactions' && method === 'POST') {
-          const prod = db.products.find((p) => p.business_id === bizId && p.id === Number(body.product_id));
-          const cust = db.customers.find((c) => c.business_id === bizId && c.id === Number(body.customer_id));
+          const prod = acct.products.find((p) => p.business_id === bizId && p.id === Number(body.product_id));
+          const cust = acct.customers.find((c) => c.business_id === bizId && c.id === Number(body.customer_id));
           const qty = Number(body.quantity || 1);
           const amt = Number(body.amount || (prod ? prod.unit_price * qty : 0));
           const tx = {
@@ -973,20 +1089,20 @@ window.WFV = window.WFV || {};
           if (prod && !prod.is_service && body.tx_type === 'inventory_adjust') prod.stock_qty = Number(prod.stock_qty) + qty;
           if (cust && body.tx_type === 'payment') cust.balance_due = Math.max(0, Number(cust.balance_due) - amt);
           if (cust && body.tx_type === 'sale' && body.payment_method === 'credit') cust.balance_due = Number(cust.balance_due) + amt;
-          db.transactions.unshift(tx);
-          db.activity.unshift({ id: nextId(), business_id: bizId, action: `create_${tx.tx_type}`, summary: tx.description, entity_type: tx.tx_type, entity_id: tx.id, source: 'ui', created_at: isoNow() });
+          acct.transactions.unshift(tx);
+          acct.activity.unshift({ id: nextId(), business_id: bizId, action: `create_${tx.tx_type}`, summary: tx.description, entity_type: tx.tx_type, entity_id: tx.id, source: 'ui', created_at: isoNow() });
           saveStore();
           return clone(tx);
         }
         if (sub === 'transactions/undo' && method === 'POST') {
-          const last = db.transactions.find((t) => t.business_id === bizId && t.status !== 'voided');
+          const last = acct.transactions.find((t) => t.business_id === bizId && t.status !== 'voided');
           if (last) last.status = 'voided';
           saveStore();
           return { ok: true, reverted: last ? clone(last) : null };
         }
         if (sub === 'dairy/supplies' && method === 'GET') {
-          const sup = db.dairySupplies.filter((s) => s.business_id === bizId);
-          const accts = db.customers.filter((c) => c.business_id === bizId && c.is_active).map((c) => ({
+          const sup = acct.dairySupplies.filter((s) => s.business_id === bizId);
+          const accts = acct.customers.filter((c) => c.business_id === bizId && c.is_active).map((c) => ({
             customer_id: c.id, customer_name: c.name, balance_due: c.balance_due,
             deliveries: sup.filter((s) => s.customer_id === c.id).length,
             total_qty: sup.filter((s) => s.customer_id === c.id).reduce((sum, s) => sum + Number(s.quantity), 0),
@@ -995,59 +1111,59 @@ window.WFV = window.WFV || {};
           return { month: isoDay(0).slice(0, 7), supplies: clone(sup), monthly_accounts: accts };
         }
         if (sub === 'dairy/supplies' && method === 'POST') {
-          const cust = db.customers.find((c) => c.business_id === bizId && c.id === Number(body.customer_id));
-          const prod = db.products.find((p) => p.business_id === bizId && p.id === Number(body.product_id)) || db.products.find((p) => p.business_id === bizId);
+          const cust = acct.customers.find((c) => c.business_id === bizId && c.id === Number(body.customer_id));
+          const prod = acct.products.find((p) => p.business_id === bizId && p.id === Number(body.product_id)) || acct.products.find((p) => p.business_id === bizId);
           const qty = Number(body.quantity || 1);
           const amt = prod ? qty * Number(prod.unit_price) : qty * 60;
-          db.dairySupplies.unshift({ id: nextId(), business_id: bizId, customer_id: cust ? cust.id : 0, customer_name: cust ? cust.name : 'Sample', product_name: prod ? prod.name : 'Milk', quantity: qty, unit: 'L', total_amount: amt, supply_date: isoDay(0), billing_month: isoDay(0).slice(0, 7) });
+          acct.dairySupplies.unshift({ id: nextId(), business_id: bizId, customer_id: cust ? cust.id : 0, customer_name: cust ? cust.name : 'Customer', product_name: prod ? prod.name : 'Milk', quantity: qty, unit: 'L', total_amount: amt, supply_date: isoDay(0), billing_month: isoDay(0).slice(0, 7) });
           saveStore();
           return { ok: true };
         }
         if (sub === 'bookings') {
           if (method === 'POST') {
-            db.bookings.unshift({ id: nextId(), business_id: bizId, status: 'scheduled', ...body });
+            acct.bookings.unshift({ id: nextId(), business_id: bizId, status: 'scheduled', ...body });
             saveStore();
           }
-          return { items: clone(db.bookings.filter((b) => b.business_id === bizId)) };
+          return { items: clone(acct.bookings.filter((b) => b.business_id === bizId)) };
         }
         if (sub === 'reorder') {
-          return { items: clone(db.reorder.filter((r) => r.business_id === bizId)) };
+          return { items: clone(acct.reorder.filter((r) => r.business_id === bizId)) };
         }
         if (sub === 'reorder/generate' && method === 'POST') {
-          const existingOpen = new Set(db.reorder.filter((r) => r.business_id === bizId && r.status === 'open').map((r) => r.product_id));
-          db.products
+          const existingOpen = new Set(acct.reorder.filter((r) => r.business_id === bizId && r.status === 'open').map((r) => r.product_id));
+          acct.products
             .filter((p) => p.business_id === bizId && p.is_active && !p.is_service && Number(p.stock_qty) <= Number(p.reorder_level) && !existingOpen.has(p.id))
             .forEach((p) => {
               const suggested = Math.max(p.reorder_level * 2 - p.stock_qty, p.reorder_level);
-              db.reorder.push({
+              acct.reorder.push({
                 id: nextId(), business_id: bizId, product_id: p.id, product_name: p.name,
                 current_qty: p.stock_qty, suggested_qty: suggested, unit: p.unit,
                 estimated_cost: Math.round(suggested * (p.cost_price || p.unit_price * 0.75)),
-                supplier_name: 'Preferred supplier (Sample)', status: 'open',
+                supplier_name: 'Preferred supplier', status: 'open',
               });
             });
           saveStore();
-          return { ok: true, items: clone(db.reorder.filter((r) => r.business_id === bizId)) };
+          return { ok: true, items: clone(acct.reorder.filter((r) => r.business_id === bizId)) };
         }
         const mRe = sub.match(/^reorder\/(\d+)$/);
         if (mRe && method === 'PATCH') {
-          const r = db.reorder.find((x) => x.business_id === bizId && x.id === Number(mRe[1]));
+          const r = acct.reorder.find((x) => x.business_id === bizId && x.id === Number(mRe[1]));
           if (r) r.status = body.status || r.status;
           saveStore();
           return { ok: true };
         }
         if (sub === 'activity') {
-          return { items: clone(db.activity.filter((a) => a.business_id === bizId)) };
+          return { items: clone(acct.activity.filter((a) => a.business_id === bizId)) };
         }
         if (sub === 'backups') {
           if (method === 'POST') return { ok: true, backup: { filename: 'demo-preview-no-disk-backup.db', size_bytes: 0 } };
           return { backups: [] };
         }
         if (sub === 'voice/history') {
-          return { session_id: bizId, messages: clone(db.voiceMessages[bizId] || []) };
+          return { session_id: bizId, messages: clone(acct.voiceMessages[bizId] || []) };
         }
         if (sub === 'voice/command' && method === 'POST') {
-          return handleScriptedVoice(bizId, body.text);
+          return handleScriptedVoice(acct, bizId, body.text);
         }
       }
       return { ok: true };

@@ -8,6 +8,7 @@ WFV.voice = {
   preferredLang: 'auto', // auto | en | hi | hinglish
   activeLang: 'en',
   sessionId: null,
+  _historyToken: 0,
   ttsEnabled: true,
   recognition: null,
   restartTimer: null,
@@ -334,12 +335,44 @@ WFV.voice = {
     });
   },
 
+  resetForAccountChange({ closePanel = true } = {}) {
+    this._historyToken += 1;
+    this.stopContinuousMode(false);
+    if ('speechSynthesis' in window) {
+      try { speechSynthesis.cancel(); } catch {}
+    }
+    this.sessionId = null;
+    this.pendingRetryCommand = null;
+    this.micMuted = false;
+    this.preferredLang = 'auto';
+    this.activeLang = 'en';
+    this.rtcErrorMessage = '';
+    this.rtcConnecting = false;
+    document.querySelectorAll('[data-vlang]').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-vlang') === 'auto');
+    });
+    if (this.langBadge) this.langBadge.textContent = 'AUTO';
+    if (this.messagesEl) this.messagesEl.innerHTML = '';
+    if (this.suggestionsEl) this.suggestionsEl.innerHTML = '';
+    const input = document.getElementById('voice-text-input');
+    if (input) input.value = '';
+    if (this.caption) this.caption.textContent = 'Tap once to speak in Hindi, English or Hinglish';
+    this.showError('');
+    this.setState('idle', 'Mic Off · Tap once for continuous mode');
+    if (closePanel && this.panel) this.togglePanel(false);
+  },
+
   async loadHistory() {
     const biz = WFV.state.activeBusiness;
     const user = WFV.state.user;
     if (!biz) return;
+    const reqToken = ++this._historyToken;
+    this.sessionId = null;
+    if (this.caption) this.caption.textContent = 'Tap once to speak in Hindi, English or Hinglish';
+    this.showError('');
     try {
       const data = await WFV.api.get(`/api/businesses/${biz.id}/voice/history`);
+      if (reqToken !== this._historyToken) return;
       this.sessionId = data.session_id;
       this.messagesEl.innerHTML = '';
       if (!data.messages || !data.messages.length) {
@@ -353,6 +386,7 @@ WFV.voice = {
       }
       this.renderSuggestions();
     } catch {
+      if (reqToken !== this._historyToken) return;
       this.messagesEl.innerHTML = '';
     }
   },
