@@ -343,7 +343,7 @@ WFV.voice = {
       this.sessionId = data.session_id;
       this.messagesEl.innerHTML = '';
       if (!data.messages || !data.messages.length) {
-        const firstName = user ? user.full_name.split(' ')[0] : 'there';
+        const firstName = (user && String(user.full_name || '').trim().split(/\s+/)[0]) || 'there';
         this.appendBubble(
           'assistant',
           `Namaste ${firstName}! Tap the microphone once to start hands-free mode in Hindi, English, or Hinglish for ${biz.name}. Say "Stop listening" anytime to pause.`

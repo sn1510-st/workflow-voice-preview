@@ -133,11 +133,11 @@ WFV.app = {
       const fd = new FormData(e.target);
       try {
         const data = await WFV.api.post('/api/auth/signup', {
-          full_name: fd.get('full_name'),
-          business_name: fd.get('business_name'),
-          email: fd.get('email'),
-          phone: fd.get('phone'),
-          business_type: fd.get('business_type'),
+          full_name: String(fd.get('full_name') || '').trim(),
+          business_name: String(fd.get('business_name') || '').trim(),
+          email: String(fd.get('email') || '').trim(),
+          phone: String(fd.get('phone') || '').trim(),
+          business_type: String(fd.get('business_type') || '').trim(),
           password: fd.get('password'),
           confirm_password: fd.get('confirm_password'),
         });
@@ -432,7 +432,7 @@ WFV.app = {
         if (viewId === 'overview') {
           WFV.views.renderOverview(root, dash);
           if (WFV.state.showWelcomeVoice) {
-            const first = (WFV.state.user.full_name || 'there').split(' ')[0];
+            const first = (String(WFV.state.user.full_name || '').trim().split(/\s+/)[0]) || 'there';
             const banner = document.createElement('section');
             banner.className = 'voice-welcome-banner';
             banner.innerHTML = `
