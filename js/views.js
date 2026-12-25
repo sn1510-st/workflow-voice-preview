@@ -351,26 +351,56 @@ WFV.views = {
     root.querySelector('#log-supply-btn').addEventListener('click', () => WFV.app.openDairySupplyModal());
   },
 
-  renderBookings(root, items) {
+  renderBookings(root, data) {
     const sym = this.sym();
+    const bookings = Array.isArray(data) ? data : ((data && data.bookings) || []);
+    const tasks = Array.isArray(data) ? [] : ((data && data.tasks) || []);
     root.innerHTML = `
       <div class="toolbar-row">
         <div class="muted">Schedule client appointments, tasks, and service invoices.</div>
-        <button id="add-booking-btn" class="btn btn-coral btn-sm" type="button">+ New Booking</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="add-task-btn" class="btn btn-outline btn-sm" type="button">+ New Task</button>
+          <button id="add-booking-btn" class="btn btn-coral btn-sm" type="button">+ New Booking</button>
+        </div>
       </div>
-      <div class="panel ivory">
-        ${items.length ? `<div class="table-wrap"><table class="ledger">
+      <div class="panel ivory" style="margin-bottom:16px;">
+        <div class="panel-head"><h3>Bookings</h3><span class="pill pill-forest">${bookings.length}</span></div>
+        ${bookings.length ? `<div class="table-wrap"><table class="ledger">
           <thead><tr><th>Date / Time</th><th>Client</th><th>Service</th><th>Amount</th><th>Status</th></tr></thead>
-          <tbody>${items.map((b) => `<tr>
-            <td class="mono">${WFV.esc(b.scheduled_date)} ${WFV.esc(b.scheduled_time)}</td>
+          <tbody>${bookings.map((b) => `<tr>
+            <td class="mono">${WFV.esc(b.scheduled_date)} ${WFV.esc(b.scheduled_time || '')}</td>
             <td style="font-weight:700;">${WFV.esc(b.client_name)}</td>
             <td>${WFV.esc(b.service_name)}</td>
             <td class="mono">${WFV.money(b.amount, sym)}</td>
             <td><span class="pill pill-lime">${WFV.esc(b.status)}</span></td>
           </tr>`).join('')}</tbody>
-        </table></div>` : '<div class="empty-state"><div class="empty-icon">📅</div><h4>No bookings yet</h4><p>No tasks yet. Create your first client booking or task to get started.</p></div>'}
+        </table></div>` : '<div class="empty-state"><div class="empty-icon">📅</div><h4>No bookings yet</h4><p>Create a booking or say: "Add a booking for Rahul, AC repair".</p></div>'}
+      </div>
+      <div class="panel sage">
+        <div class="panel-head"><h3>Tasks</h3><span class="pill pill-coral">${tasks.filter((t) => t.status === 'pending').length} pending</span></div>
+        ${tasks.length ? `<div class="table-wrap"><table class="ledger">
+          <thead><tr><th>Task</th><th>Due</th><th>Status</th><th></th></tr></thead>
+          <tbody>${tasks.map((t) => `<tr>
+            <td style="font-weight:700;">${WFV.esc(t.title)}</td>
+            <td class="mono">${WFV.esc(t.due_date || '—')}</td>
+            <td><span class="pill ${t.status === 'done' ? 'pill-success' : 'pill-coral'}">${WFV.esc(t.status)}</span></td>
+            <td style="text-align:right;">
+              <button class="btn ${t.status === 'done' ? 'btn-outline' : 'btn-lime'} btn-sm" data-task-id="${t.id}" data-task-status="${t.status === 'done' ? 'pending' : 'done'}" type="button">${t.status === 'done' ? 'Reopen' : 'Mark Done'}</button>
+            </td>
+          </tr>`).join('')}</tbody>
+        </table></div>` : '<div class="empty-state"><div class="empty-icon">✅</div><h4>No tasks yet</h4><p>Add a task or say: "Create a task to call supplier".</p></div>'}
       </div>`;
     root.querySelector('#add-booking-btn').addEventListener('click', () => WFV.app.openBookingModal());
+    root.querySelector('#add-task-btn').addEventListener('click', () => WFV.app.openTaskModal());
+    root.querySelectorAll('[data-task-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await WFV.api.patch(`/api/businesses/${WFV.state.activeBusiness.id}/tasks/${btn.getAttribute('data-task-id')}`, {
+          status: btn.getAttribute('data-task-status'),
+        });
+        WFV.toast('Task updated.');
+        WFV.app.switchView('bookings');
+      });
+    });
   },
 
   renderReorder(root, items) {

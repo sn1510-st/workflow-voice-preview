@@ -484,8 +484,11 @@ WFV.app = {
         const res = await WFV.api.get(`/api/businesses/${biz.id}/dairy/supplies`);
         WFV.views.renderDairy(root, res);
       } else if (viewId === 'bookings') {
-        const res = await WFV.api.get(`/api/businesses/${biz.id}/bookings`);
-        WFV.views.renderBookings(root, res.items);
+        const [bk, tk] = await Promise.all([
+          WFV.api.get(`/api/businesses/${biz.id}/bookings`),
+          WFV.api.get(`/api/businesses/${biz.id}/tasks`),
+        ]);
+        WFV.views.renderBookings(root, { bookings: bk.items, tasks: tk.items });
       } else if (viewId === 'reorder') {
         const res = await WFV.api.get(`/api/businesses/${biz.id}/reorder`);
         WFV.views.renderReorder(root, res.items);
@@ -732,6 +735,31 @@ WFV.app = {
       this.closeModal();
       WFV.toast('Booking scheduled.');
       this.refreshActiveData();
+    });
+  },
+
+  openTaskModal() {
+    const today = new Date().toISOString().slice(0, 10);
+    const body = this.openModal('New Task', `
+      <form id="tk-form" style="display:flex;flex-direction:column;gap:12px;">
+        <label class="field"><span>Task Title</span><input required name="title" placeholder="Call milk supplier" /></label>
+        <label class="field"><span>Due Date</span><input type="date" name="due_date" value="${today}" required /></label>
+        <button class="btn btn-forest btn-lg" type="submit">Add Task</button>
+      </form>`);
+    body.querySelector('#tk-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await WFV.api.post(`/api/businesses/${WFV.state.activeBusiness.id}/tasks`, {
+          title: fd.get('title'),
+          due_date: fd.get('due_date'),
+        });
+        this.closeModal();
+        WFV.toast('Task added.');
+        this.refreshActiveData();
+      } catch (err) {
+        WFV.toast(err.message, 'error');
+      }
     });
   },
 
