@@ -864,47 +864,27 @@ WFV.app = {
 
   async openSettingsModal() {
     const biz = WFV.state.activeBusiness;
-    const [cfg, cat, bk] = await Promise.all([
-      WFV.api.get('/api/voice/config'),
-      WFV.api.get('/api/voice/catalog'),
-      WFV.api.get(`/api/businesses/${biz.id}/backups`),
-    ]);
     const sttOk = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
     const hiTtsOk = WFV.voice.hindiVoiceReady;
     const enTtsOk = WFV.voice.englishVoiceReady;
-    const voicesPreview = (cat.voices || []).slice(0, 6).map((v) => `<span class="pill pill-forest">${WFV.esc(v.display)}</span>`).join(' ');
-
-    const body = this.openModal('Voqalize Multilingual & Backups', `
+    const body = this.openModal('Demo Mode & Voice Info', `
       <div class="form-info">
-        <strong>Voice Integration Status:</strong> ${WFV.esc(cfg.provider_mode)}<br/>
-        <span class="muted">${WFV.esc(cfg.docs_note)}</span>
+        <strong>Static GitHub Pages Demo — Sample Data Only</strong><br/>
+        <span class="muted">Runs entirely in your browser using <code>localStorage</code> and a local command parser. No FastAPI, SQLite, Gemini, or Voqalize backend runs on this site.</span>
       </div>
-      <div style="font-size:12.5px;display:flex;flex-direction:column;gap:6px;">
-        <div><strong>Browser Continuous STT:</strong> ${sttOk ? '✅ Supported' : '⚠️ Use Chrome/Edge'}</div>
-        <div><strong>Hindi Voice Synthesis (hi-IN):</strong> ${hiTtsOk ? '✅ Native Hindi voice ready' : 'ℹ️ System will fallback (install Hindi TTS pack or connect Voqalize hi-IN)'}</div>
-        <div><strong>English Voice Synthesis (en-IN):</strong> ${enTtsOk ? '✅ Ready' : 'ℹ️ System default'}</div>
-        <div><strong>Voqalize Verified hi-IN / en-IN Voices</strong> <span class="muted">(${WFV.esc(cat.source)})</span>:</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">${voicesPreview}</div>
-        <div><strong>Official Embed URL:</strong> <span class="mono">${WFV.esc(cfg.embed_script_url)}</span></div>
-        <div><strong>API Key Configured (server-side):</strong> ${cfg.api_configured ? '✅ Yes' : 'Not set (optional)'}</div>
-        <div><strong>Uses MCP:</strong> No</div>
+      <div style="font-size:12.5px;display:flex;flex-direction:column;gap:7px;">
+        <div><strong>Active Business:</strong> ${WFV.esc((biz && biz.name) || '—')} (${WFV.esc((biz && biz.module_config && biz.module_config.label) || '')})</div>
+        <div><strong>Browser Speech Recognition (STT):</strong> ${sttOk ? 'Supported in this browser' : 'Unavailable here — use Chrome/Edge or type commands'}</div>
+        <div><strong>Hindi Speech Synthesis (hi-IN):</strong> ${hiTtsOk ? 'Native Hindi voice available' : 'Device fallback voice (varies by OS/browser)'}</div>
+        <div><strong>English Speech Synthesis (en-IN):</strong> ${enTtsOk ? 'Ready' : 'Device default voice'}</div>
+        <div><strong>Data Storage:</strong> Local browser <code>localStorage</code> only (no cloud server backup, no real customer data)</div>
+        <div><strong>Live AI / Backend:</strong> Disabled in static preview (no API keys stored in frontend)</div>
       </div>
       <hr style="border:none;border-top:1px solid var(--ivory-200);width:100%;" />
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Database Backups</strong>
-        <button id="create-backup-btn" class="btn btn-forest btn-sm" type="button">Create Backup Now</button>
-      </div>
-      <div style="font-size:12.5px;display:flex;flex-direction:column;gap:6px;">
-        ${(bk.backups || []).map((b) => `<div style="display:flex;justify-content:space-between;padding:6px 10px;background:var(--ivory-100);border-radius:8px;">
-          <span class="mono">${WFV.esc(b.filename)}</span>
-          <span class="muted">${Math.round(b.size_bytes / 1024)} KB</span>
-        </div>`).join('') || '<div class="muted">No backups created yet.</div>'}
+      <div style="font-size:12px;line-height:1.5;" class="muted">
+        <strong>Demo Limitations:</strong> Voice commands use a structured local browser parser (not live Gemini AI). Changes persist in this browser only and are not synced across devices or backed up to a database.
       </div>`);
-    body.querySelector('#create-backup-btn').addEventListener('click', async () => {
-      const res = await WFV.api.post(`/api/businesses/${biz.id}/backups`);
-      WFV.toast(`Backup created: ${res.backup.filename}`);
-      this.openSettingsModal();
-    });
+    return body;
   },
 };
 

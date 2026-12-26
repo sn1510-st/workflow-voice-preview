@@ -121,7 +121,7 @@ WFV.voice = {
     if (!this.connPill || !this.connText) return;
     this.connPill.className = `conn-pill ${mode}`;
     this.connText.textContent = mode === 'online'
-      ? 'Online'
+      ? 'Local Demo'
       : mode === 'reconnecting'
         ? 'Reconnecting…'
         : mode === 'disconnected'

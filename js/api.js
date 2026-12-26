@@ -2259,7 +2259,11 @@ window.WFV = window.WFV || {};
           return { items: clone(acct.activity.filter((a) => a.business_id === bizId)) };
         }
         if (sub === 'backups') {
-          if (method === 'POST') return { ok: true, backup: { filename: 'demo-preview-no-disk-backup.db', size_bytes: 0 } };
+          if (method === 'POST') {
+            const err = new Error('Cloud database backups are unavailable in this static GitHub Pages demo.');
+            err.status = 403;
+            throw err;
+          }
           return { backups: [] };
         }
         if (sub === 'voice/history') {
