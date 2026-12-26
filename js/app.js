@@ -363,6 +363,11 @@ WFV.app = {
       const id = Number(e.target.value);
       const res = await WFV.api.post(`/api/businesses/${id}/activate`);
       WFV.state.activeBusiness = res.active_business;
+      WFV.state.viewHistory = [];
+      WFV.state.txFilter = 'all';
+      WFV.state.cachedProducts = [];
+      WFV.state.cachedCustomers = [];
+      WFV.voice.resetForBusinessChange();
       this.renderSidebar();
       WFV.voice.loadHistory();
       this.switchView('overview');
@@ -410,6 +415,12 @@ WFV.app = {
   async switchView(viewId, skipHistory = false) {
     const biz = WFV.state.activeBusiness;
     if (!biz) return;
+    const allowedNav = new Set(((biz.module_config && biz.module_config.nav) || []).map((n) => n.id));
+    allowedNav.add('overview');
+    if (!allowedNav.has(viewId)) {
+      WFV.toast('That module is not enabled for this business.', 'error');
+      viewId = 'overview';
+    }
     if (!skipHistory && WFV.state.currentView && WFV.state.currentView !== viewId) {
       WFV.state.viewHistory.push(WFV.state.currentView);
       if (WFV.state.viewHistory.length > 15) WFV.state.viewHistory.shift();
@@ -525,28 +536,39 @@ WFV.app = {
 
   async _ensureEntities() {
     const biz = WFV.state.activeBusiness;
+    const features = (biz && biz.module_config && biz.module_config.features) || {};
     const [p, c] = await Promise.all([
-      WFV.api.get(`/api/businesses/${biz.id}/products`),
+      features.inventory ? WFV.api.get(`/api/businesses/${biz.id}/products`) : Promise.resolve({ items: [] }),
       WFV.api.get(`/api/businesses/${biz.id}/customers`),
     ]);
-    WFV.state.cachedProducts = p.items;
-    WFV.state.cachedCustomers = c.items;
+    WFV.state.cachedProducts = p.items || [];
+    WFV.state.cachedCustomers = c.items || [];
   },
 
   async openQuickEntryModal(preset = {}) {
     await this._ensureEntities();
-    const prods = WFV.state.cachedProducts;
+    const biz = WFV.state.activeBusiness;
+    const features = (biz && biz.module_config && biz.module_config.features) || {};
+    const hasInventory = Boolean(features.inventory);
+    const prods = hasInventory ? WFV.state.cachedProducts : [];
     const custs = WFV.state.cachedCustomers;
+    const allowedPreset = (!hasInventory && (preset.tx_type === 'inventory_adjust' || preset.tx_type === 'purchase'))
+      ? 'sale'
+      : (preset.tx_type || 'sale');
+    const needsProduct = (t) => hasInventory && ['sale', 'purchase', 'inventory_adjust'].includes(t);
+    const showProductInitial = needsProduct(allowedPreset);
+    const showCustomerInitial = ['sale', 'payment'].includes(allowedPreset);
+
     const body = this.openModal('Quick Business Entry', `
       <form id="qe-form" style="display:flex;flex-direction:column;gap:12px;">
         <div class="form-grid-2">
           <label class="field"><span>Transaction Type</span>
             <select name="tx_type">
-              <option value="sale" ${preset.tx_type === 'sale' ? 'selected' : ''}>Sale</option>
-              <option value="payment" ${preset.tx_type === 'payment' ? 'selected' : ''}>Customer Payment</option>
-              <option value="purchase" ${preset.tx_type === 'purchase' ? 'selected' : ''}>Purchase / Restock</option>
-              <option value="inventory_adjust" ${preset.tx_type === 'inventory_adjust' ? 'selected' : ''}>Add Inventory</option>
-              <option value="expense" ${preset.tx_type === 'expense' ? 'selected' : ''}>Business Expense</option>
+              <option value="sale" ${allowedPreset === 'sale' ? 'selected' : ''}>Sale</option>
+              <option value="payment" ${allowedPreset === 'payment' ? 'selected' : ''}>Customer Payment</option>
+              ${hasInventory ? `<option value="purchase" ${allowedPreset === 'purchase' ? 'selected' : ''}>Purchase / Restock</option>` : ''}
+              ${hasInventory ? `<option value="inventory_adjust" ${allowedPreset === 'inventory_adjust' ? 'selected' : ''}>Add Inventory</option>` : ''}
+              <option value="expense" ${allowedPreset === 'expense' ? 'selected' : ''}>Business Expense</option>
             </select>
           </label>
           <label class="field"><span>Payment Method</span>
@@ -560,30 +582,55 @@ WFV.app = {
           </label>
         </div>
         <div class="form-grid-2">
-          <label class="field"><span>Product (optional)</span>
+          <label class="field ${showProductInitial ? '' : 'hidden'}" id="qe-product-field"><span>Product (optional)</span>
             <select name="product_id"><option value="">— Select —</option>${prods.map((p) => `<option value="${p.id}" ${String(preset.product_id) === String(p.id) ? 'selected' : ''}>${WFV.esc(p.name)} (${p.stock_qty} ${WFV.esc(p.unit)})</option>`).join('')}</select>
           </label>
-          <label class="field"><span>Customer (optional)</span>
+          <label class="field ${showCustomerInitial ? '' : 'hidden'}" id="qe-customer-field"><span>Customer (optional)</span>
             <select name="customer_id"><option value="">— Select —</option>${custs.map((c) => `<option value="${c.id}" ${String(preset.customer_id) === String(c.id) ? 'selected' : ''}>${WFV.esc(c.name)} (due: ${c.balance_due})</option>`).join('')}</select>
           </label>
         </div>
         <div class="form-grid-2">
-          <label class="field"><span>Quantity</span><input type="number" step="any" min="0" name="quantity" value="1" /></label>
-          <label class="field"><span>Amount (override / payment)</span><input type="number" step="any" min="0" name="amount" placeholder="Auto from product" /></label>
+          <label class="field ${showProductInitial ? '' : 'hidden'}" id="qe-qty-field"><span>Quantity</span><input type="number" step="any" min="0" name="quantity" value="1" /></label>
+          <label class="field"><span>Amount (override / payment)</span><input type="number" step="any" min="0" name="amount" placeholder="${hasInventory ? 'Auto from product' : 'Enter amount'}" /></label>
         </div>
         <label class="field"><span>Note / Description</span><input type="text" name="description" placeholder="Optional note" /></label>
         <button class="btn btn-coral btn-lg" type="submit">Save Transaction</button>
       </form>`);
-    body.querySelector('#qe-form').addEventListener('submit', async (e) => {
+
+    const form = body.querySelector('#qe-form');
+    const typeSel = form.querySelector('[name="tx_type"]');
+    const prodField = body.querySelector('#qe-product-field');
+    const prodSel = form.querySelector('[name="product_id"]');
+    const custField = body.querySelector('#qe-customer-field');
+    const qtyField = body.querySelector('#qe-qty-field');
+
+    const syncFields = () => {
+      const t = typeSel.value;
+      const showProd = needsProduct(t);
+      const showCust = ['sale', 'payment'].includes(t);
+      if (prodField) prodField.classList.toggle('hidden', !showProd);
+      if (qtyField) qtyField.classList.toggle('hidden', !showProd);
+      if (!showProd && prodSel) prodSel.value = '';
+      if (custField) custField.classList.toggle('hidden', !showCust);
+    };
+    typeSel.addEventListener('change', syncFields);
+    syncFields();
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
+      const txType = fd.get('tx_type');
+      if (!hasInventory && (txType === 'inventory_adjust' || txType === 'purchase')) {
+        WFV.toast('Inventory management is disabled for this business.', 'error');
+        return;
+      }
       try {
-        await WFV.api.post(`/api/businesses/${WFV.state.activeBusiness.id}/transactions`, {
-          tx_type: fd.get('tx_type'),
+        await WFV.api.post(`/api/businesses/${biz.id}/transactions`, {
+          tx_type: txType,
           payment_method: fd.get('payment_method'),
-          product_id: fd.get('product_id') ? Number(fd.get('product_id')) : null,
+          product_id: needsProduct(txType) && fd.get('product_id') ? Number(fd.get('product_id')) : null,
           customer_id: fd.get('customer_id') ? Number(fd.get('customer_id')) : null,
-          quantity: Number(fd.get('quantity') || 0),
+          quantity: needsProduct(txType) ? Number(fd.get('quantity') || 0) : 1,
           amount: fd.get('amount') ? Number(fd.get('amount')) : null,
           description: fd.get('description') || '',
           idempotency_key: WFV.uid('ui'),
@@ -599,6 +646,10 @@ WFV.app = {
 
   openProductModal() {
     const features = (WFV.state.activeBusiness.module_config && WFV.state.activeBusiness.module_config.features) || {};
+    if (!features.inventory) {
+      WFV.toast('Inventory management is disabled for this business.', 'error');
+      return;
+    }
     const body = this.openModal('Add Product / Service', `
       <form id="prod-form" style="display:flex;flex-direction:column;gap:12px;">
         <div class="form-grid-2">

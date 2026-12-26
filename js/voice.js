@@ -120,7 +120,13 @@ WFV.voice = {
   setConnectionStatus(mode) {
     if (!this.connPill || !this.connText) return;
     this.connPill.className = `conn-pill ${mode}`;
-    this.connText.textContent = mode === 'online' ? 'Online' : mode === 'reconnecting' ? 'Reconnecting…' : 'Offline';
+    this.connText.textContent = mode === 'online'
+      ? 'Online'
+      : mode === 'reconnecting'
+        ? 'Reconnecting…'
+        : mode === 'disconnected'
+          ? 'Voice Off'
+          : 'Offline';
   },
 
   setPreferredLang(lang) {
@@ -308,31 +314,55 @@ WFV.voice = {
 
   renderSuggestions() {
     const biz = WFV.state.activeBusiness;
+    const terms = (biz && biz.module_config && biz.module_config.terms) || { person: 'customer', persons: 'customers', catalog: 'product', catalogs: 'products' };
+    const features = (biz && biz.module_config && biz.module_config.features) || {};
     let prompts = [];
     if (this.preferredLang === 'hi') {
-      prompts = [
-        'आज की कुल बिक्री कितनी हुई?',
-        'रमेश ने दो हजार रुपये दिए।',
-        'दस किलो चीनी स्टॉक में जोड़ दो।',
-        'कौन से प्रोडक्ट का स्टॉक खत्म होने वाला है?',
-        'मेरे आज के खर्चे दिखाओ।',
-        'माइक बंद करो',
-      ];
+      prompts = features.inventory
+        ? [
+            'आज की कुल बिक्री कितनी हुई?',
+            'ग्राहक जोड़ो',
+            'दस किलो चीनी स्टॉक में जोड़ दो।',
+            'सभी प्रोडक्ट दिखाओ',
+            'रिपोर्ट खोलो',
+            'माइक बंद करो',
+          ]
+        : [
+            'आज की कुल बिक्री कितनी हुई?',
+            'क्लाइंट जोड़ो',
+            'बुकिंग दिखाओ',
+            'पेंडिंग टास्क दिखाओ',
+            'रिपोर्ट खोलो',
+            'माइक बंद करो',
+          ];
     } else if (this.preferredLang === 'hinglish') {
-      prompts = [
-        'Ramesh ne 2000 rupees pay kiye.',
-        'Inventory mein 10 boxes add karo.',
-        "Today's sales ka report batao.",
-        'Stop listening',
-      ];
+      prompts = features.inventory
+        ? [
+            'Aaj ki sales kitni hai?',
+            `Naya ${terms.person} add karo`,
+            `Open ${terms.persons}`,
+            'Open reports',
+            'Switch to English',
+            'Stop listening',
+          ]
+        : [
+            'Aaj ki sales kitni hai?',
+            'Naya client add karo',
+            'Show pending tasks',
+            'Open bookings',
+            'Switch to English',
+            'Stop listening',
+          ];
     } else {
       prompts = (biz && biz.module_config && biz.module_config.voice_prompts) || [
-        "Show me today's revenue",
-        'Ramesh bought two bags of rice',
-        'Open inventory',
-        'Switch to Hindi',
+        "Show me today's sales",
+        `Add a ${terms.person}`,
+        `Open ${terms.persons}`,
+        'Open reports',
       ];
-      if (!prompts.includes('Switch to Hindi')) prompts = [...prompts.slice(0, 4), 'आज की कुल बिक्री कितनी हुई?', 'Switch to Hindi'];
+      if (!prompts.includes('Switch to Hindi')) {
+        prompts = [...prompts.slice(0, 4), 'Switch to Hindi'];
+      }
     }
     this.suggestionsEl.innerHTML = prompts
       .map((p) => `<button type="button" class="vsug-chip" data-prompt="${WFV.esc(p)}">${WFV.esc(p)}</button>`)
@@ -340,6 +370,16 @@ WFV.voice = {
     this.suggestionsEl.querySelectorAll('.vsug-chip').forEach((btn) => {
       btn.addEventListener('click', () => this.sendCommand(btn.getAttribute('data-prompt'), 'text'));
     });
+  },
+
+  resetForBusinessChange() {
+    this._historyToken += 1;
+    this._consecutiveNoSpeech = 0;
+    this._consecutiveErrors = 0;
+    this.sessionId = null;
+    this.pendingRetryCommand = null;
+    if (this.caption) this.caption.textContent = 'Tap once to speak in Hindi, English or Hinglish';
+    this.showError('');
   },
 
   resetForAccountChange({ closePanel = true } = {}) {
@@ -489,9 +529,14 @@ WFV.voice = {
       } else if (res.control_action === 'open_settings') {
         WFV.app.openSettingsModal();
       } else if (res.control_action === 'logout') {
-        this.stopContinuousMode(false);
+        this.resetForAccountChange({ closePanel: true });
         await WFV.api.post('/api/auth/logout');
         WFV.state.user = null;
+        WFV.state.businesses = [];
+        WFV.state.activeBusiness = null;
+        WFV.state.viewHistory = [];
+        WFV.state.txFilter = 'all';
+        WFV.state.showWelcomeVoice = false;
         WFV.app.showScreen('auth');
         return;
       } else if (res.control_action && res.control_action.startsWith('set_lang:')) {
@@ -862,6 +907,7 @@ WFV.voice = {
         this.setConnectionStatus('reconnecting');
         if (this._consecutiveErrors >= 2) {
           hadFatalError = true;
+          this.setConnectionStatus(navigator.onLine ? 'disconnected' : 'offline');
           this._stopOnError(
             this.rtcErrorMessage
               ? `${this.rtcErrorMessage} Using typed commands is still available.`
@@ -969,6 +1015,9 @@ WFV.voice = {
     }
     this.analyser = null;
     this.setState('idle');
+    if (this.connPill && this.connPill.classList.contains('reconnecting')) {
+      this.setConnectionStatus(navigator.onLine ? 'online' : 'offline');
+    }
     const badge = document.getElementById('voice-provider-badge');
     if (badge && this.voqalizeConfig && this.voqalizeConfig.webrtc_connect_ready) {
       badge.innerHTML = '<span class="pulse-dot lime"></span><span>Voqalize WebRTC Ready</span>';

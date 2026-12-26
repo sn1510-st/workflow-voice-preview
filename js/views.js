@@ -61,9 +61,9 @@ WFV.views = {
           <div class="kpi-foot">Recorded this month · ${k.pending_payments_count} unpaid bills</div>
         </div>
         <div class="kpi-card surface-sage">
-          <div class="kpi-label">${features.inventory ? 'Inventory Health' : 'Catalog Services'}</div>
-          <div class="kpi-val">${k.total_products} items</div>
-          <div class="kpi-foot">${k.low_stock_count > 0 ? `${k.low_stock_count} low-stock alert(s)` : 'Stock levels healthy'} · ${WFV.money(k.inventory_value, sym)}</div>
+          <div class="kpi-label">${features.inventory ? 'Inventory Health' : 'Active Orders'}</div>
+          <div class="kpi-val">${features.inventory ? `${k.total_products} items` : `${k.today_orders} today`}</div>
+          <div class="kpi-foot">${features.inventory ? `${k.low_stock_count > 0 ? `${k.low_stock_count} low-stock alert(s)` : 'Stock levels healthy'} · ${WFV.money(k.inventory_value, sym)}` : `Month est. net ${WFV.money(k.month_profit_est, sym)}`}</div>
         </div>
       </section>
 
@@ -76,25 +76,46 @@ WFV.views = {
           <div id="chart-daily-sales"></div>
         </div>
 
-        <div class="panel sage">
-          <div class="panel-head">
-            <h3>${features.batch_expiry ? 'Low Stock & Expiry' : 'Low-Stock Alerts'}</h3>
-            <button class="btn btn-outline btn-sm" data-goto="${features.reordering ? 'reorder' : 'inventory'}" type="button">Manage</button>
-          </div>
-          ${dash.low_stock_items.length
-            ? dash.low_stock_items.map((item) => {
-                const pct = Math.min(100, Math.round((item.stock_qty / Math.max(1, item.reorder_level * 1.5)) * 100));
-                return `<div class="stock-item">
-                  <div class="stock-item-top">
-                    <span>${WFV.esc(item.name)}</span>
-                    <span class="pill pill-coral">${item.stock_qty} ${WFV.esc(item.unit)}</span>
-                  </div>
-                  <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
-                  <div class="muted" style="font-size:11.5px;">Reorder level: ${item.reorder_level} ${WFV.esc(item.unit)}</div>
-                </div>`;
-              }).join('')
-            : '<div class="empty-state"><div class="empty-icon">🌿</div><h4>All stocked up</h4><p>No items are below reorder level right now.</p></div>'}
-        </div>
+        ${features.inventory
+          ? `<div class="panel sage">
+              <div class="panel-head">
+                <h3>${features.batch_expiry ? 'Low Stock & Expiry' : 'Low-Stock Alerts'}</h3>
+                <button class="btn btn-outline btn-sm" data-goto="${features.reordering && (biz.module_config.nav || []).some((n) => n.id === 'reorder') ? 'reorder' : 'inventory'}" type="button">Manage</button>
+              </div>
+              ${dash.low_stock_items.length
+                ? dash.low_stock_items.map((item) => {
+                    const pct = Math.min(100, Math.round((item.stock_qty / Math.max(1, item.reorder_level * 1.5)) * 100));
+                    return `<div class="stock-item">
+                      <div class="stock-item-top">
+                        <span>${WFV.esc(item.name)}</span>
+                        <span class="pill pill-coral">${item.stock_qty} ${WFV.esc(item.unit)}</span>
+                      </div>
+                      <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
+                      <div class="muted" style="font-size:11.5px;">Reorder level: ${item.reorder_level} ${WFV.esc(item.unit)}</div>
+                    </div>`;
+                  }).join('')
+                : '<div class="empty-state"><div class="empty-icon">🌿</div><h4>All stocked up</h4><p>No items are below reorder level right now.</p></div>'}
+            </div>`
+          : `<div class="panel sage">
+              <div class="panel-head">
+                <h3>Service Overview</h3>
+                <button class="btn btn-outline btn-sm" data-goto="bookings" type="button">Bookings</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div class="stock-item">
+                  <div class="stock-item-top"><span>Today's Invoices</span><span class="pill pill-lime mono">${k.today_orders}</span></div>
+                  <div class="muted" style="font-size:12px;">Revenue today: ${WFV.money(k.today_sales, sym)}</div>
+                </div>
+                <div class="stock-item">
+                  <div class="stock-item-top"><span>Pending Payments</span><span class="pill pill-coral mono">${WFV.money(k.outstanding_balances, sym)}</span></div>
+                  <div class="muted" style="font-size:12px;">${k.pending_customers} client account(s) with dues</div>
+                </div>
+                <div class="stock-item">
+                  <div class="stock-item-top"><span>Month Est. Net</span><span class="pill pill-forest mono">${WFV.money(k.month_profit_est, sym)}</span></div>
+                  <div class="muted" style="font-size:12px;">Expenses this month: ${WFV.money(k.month_expenses, sym)}</div>
+                </div>
+              </div>
+            </div>`}
       </section>
 
       <section class="grid-2-asym">
@@ -167,10 +188,16 @@ WFV.views = {
   },
 
   renderSales(root, items) {
+    const features = (WFV.state.activeBusiness && WFV.state.activeBusiness.module_config && WFV.state.activeBusiness.module_config.features) || {};
+    const filterTypes = ['all', 'sale', 'payment', 'expense'];
+    if (features.inventory) filterTypes.push('purchase', 'inventory_adjust');
+    if (features.dairy_supply) filterTypes.push('dairy_supply');
+    if (!filterTypes.includes(WFV.state.txFilter || 'all')) WFV.state.txFilter = 'all';
+
     root.innerHTML = `
       <div class="toolbar-row">
         <div class="filter-chips">
-          ${['all', 'sale', 'payment', 'purchase', 'expense', 'dairy_supply', 'inventory_adjust']
+          ${filterTypes
             .map((t) => `<button class="chip-btn ${(WFV.state.txFilter || 'all') === t ? 'active' : ''}" data-tx-filter="${t}" type="button">${t.replace('_', ' ')}</button>`)
             .join('')}
         </div>

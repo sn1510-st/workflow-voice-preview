@@ -8,9 +8,12 @@ window.WFV = window.WFV || {};
   const STORAGE_KEY = 'wfv_preview_state_v1';
 
   const isoDay = (offsetDays = 0) => {
-    const d = new Date();
-    d.setDate(d.getDate() + offsetDays);
-    return d.toISOString().slice(0, 10);
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
   };
   const isoNow = () => new Date().toISOString();
   const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -28,6 +31,7 @@ window.WFV = window.WFV || {};
       label: 'Retail & Kirana',
       subtitle: 'Inventory, sales, purchases, customer credit & smart reordering',
       accent: 'coral',
+      terms: { person: 'customer', persons: 'customers', catalog: 'product', catalogs: 'products', sale: 'sale', inventoryLabel: 'inventory' },
       nav: [
         { id: 'overview', label: 'Dashboard', icon: 'grid' },
         { id: 'sales', label: 'Sales & Ledger', icon: 'receipt' },
@@ -43,17 +47,18 @@ window.WFV = window.WFV || {};
         { name: 'Wheat Atta', unit: 'kg', unit_price: 52, cost_price: 43, stock_qty: 60, reorder_level: 20, category: 'Grains' },
       ],
       voice_prompts: [
-        "Show me today's revenue",
-        'Ramesh paid 2,000 rupees',
+        "Show me today's sales",
+        'Add a customer',
+        'Show all products',
         'Which products are running low?',
-        'आज की कुल बिक्री कितनी हुई?',
-        'Prepare my reorder list',
+        'Open reports',
       ],
     },
     dairy: {
       label: 'Dairy & Milk Supply',
       subtitle: 'Daily milk delivery, customer accounts, monthly bills & payments',
       accent: 'lime',
+      terms: { person: 'customer', persons: 'customers', catalog: 'dairy product', catalogs: 'dairy products', sale: 'sale', inventoryLabel: 'dairy products' },
       nav: [
         { id: 'overview', label: 'Dashboard', icon: 'grid' },
         { id: 'dairy', label: 'Daily Supply', icon: 'droplet' },
@@ -63,22 +68,24 @@ window.WFV = window.WFV || {};
         { id: 'reports', label: 'Reports', icon: 'chart' },
         { id: 'activity', label: 'Audit Trail', icon: 'history' },
       ],
-      features: { inventory: true, credit_balances: true, reordering: true, dairy_supply: true, batch_expiry: false, service_bookings: false, bulk_orders: false },
+      features: { inventory: true, credit_balances: true, reordering: false, dairy_supply: true, batch_expiry: false, service_bookings: false, bulk_orders: false },
       starter_products: [
         { name: 'Full Cream Milk', unit: 'L', unit_price: 68, cost_price: 56, stock_qty: 95, reorder_level: 30, category: 'Milk' },
         { name: 'Fresh Curd', unit: 'kg', unit_price: 90, cost_price: 68, stock_qty: 14, reorder_level: 10, category: 'Cultured' },
       ],
       voice_prompts: [
-        "Show me today's revenue",
-        'Which products are running low?',
-        "Show this month's performance",
+        "Show me today's sales",
+        'Add a customer',
         'Open daily supply',
+        'Show all products',
+        'Open reports',
       ],
     },
     pharmacy: {
       label: 'Pharmacy & Medical',
       subtitle: 'Medicine stock, batch numbers, expiry alerts & prescription bills',
       accent: 'coral',
+      terms: { person: 'patient', persons: 'patients', catalog: 'medicine', catalogs: 'medicines', sale: 'bill', inventoryLabel: 'medicines & batches' },
       nav: [
         { id: 'overview', label: 'Dashboard', icon: 'grid' },
         { id: 'sales', label: 'Sales & Bills', icon: 'receipt' },
@@ -94,16 +101,18 @@ window.WFV = window.WFV || {};
         { name: 'ORS Electrolyte Pack', unit: 'pack', unit_price: 25, cost_price: 16, stock_qty: 18, reorder_level: 20, category: 'Hydration', batch_number: 'ORS-11C', expiry_date: '2027-03-31' },
       ],
       voice_prompts: [
-        "Show me today's revenue",
-        'Which products are running low?',
-        'Prepare my reorder list',
-        "Show this month's performance",
+        "Show me today's sales",
+        'Add a patient',
+        'Open medicines',
+        'Which medicines are running low?',
+        'Open reports',
       ],
     },
     hardware: {
       label: 'Hardware & Tools',
       subtitle: 'Tools, building materials, supplier purchases & contractor dues',
       accent: 'coral',
+      terms: { person: 'contractor', persons: 'contractors', catalog: 'tool / material', catalogs: 'tools & stock', sale: 'sale', inventoryLabel: 'tools & stock' },
       nav: [
         { id: 'overview', label: 'Dashboard', icon: 'grid' },
         { id: 'sales', label: 'Sales & Ledger', icon: 'receipt' },
@@ -119,16 +128,18 @@ window.WFV = window.WFV || {};
         { name: 'PVC Pipe 1 inch', unit: 'piece', unit_price: 145, cost_price: 110, stock_qty: 14, reorder_level: 20, category: 'Plumbing' },
       ],
       voice_prompts: [
-        "Show me today's revenue",
-        'Which products are running low?',
-        'Prepare my reorder list',
-        'Open customers',
+        "Show me today's sales",
+        'Add a contractor',
+        'Open contractors',
+        'Show all tools',
+        'Open reorder list',
       ],
     },
     wholesale: {
       label: 'Wholesale Distribution',
       subtitle: 'Bulk inventory, cartons, dealer orders & ledger accounts',
       accent: 'lime',
+      terms: { person: 'dealer', persons: 'dealers', catalog: 'wholesale item', catalogs: 'bulk inventory', sale: 'sale', inventoryLabel: 'bulk inventory' },
       nav: [
         { id: 'overview', label: 'Dashboard', icon: 'grid' },
         { id: 'sales', label: 'Bulk Orders & Ledger', icon: 'receipt' },
@@ -144,21 +155,22 @@ window.WFV = window.WFV || {};
         { name: 'Refined Oil Carton', unit: 'carton', unit_price: 1920, cost_price: 1710, stock_qty: 8, reorder_level: 10, category: 'Bulk Oil' },
       ],
       voice_prompts: [
-        "Show me today's revenue",
-        'Which products are running low?',
-        'Prepare my reorder list',
-        "Show this month's performance",
+        "Show me today's sales",
+        'Add a dealer',
+        'Open dealers',
+        'Open restock queue',
+        'Open reports',
       ],
     },
     services: {
       label: 'Service Studio',
       subtitle: 'Clients, bookings, tasks, service menu & invoices',
       accent: 'coral',
+      terms: { person: 'client', persons: 'clients', catalog: 'service', catalogs: 'services', sale: 'invoice', inventoryLabel: 'services menu' },
       nav: [
         { id: 'overview', label: 'Dashboard', icon: 'grid' },
         { id: 'bookings', label: 'Bookings & Tasks', icon: 'calendar' },
         { id: 'sales', label: 'Invoices & Payments', icon: 'receipt' },
-        { id: 'inventory', label: 'Services Menu', icon: 'box' },
         { id: 'customers', label: 'Clients & Balances', icon: 'users' },
         { id: 'reports', label: 'Reports', icon: 'chart' },
         { id: 'activity', label: 'Audit Trail', icon: 'history' },
@@ -169,16 +181,18 @@ window.WFV = window.WFV || {};
         { name: 'Deep Home Cleaning', unit: 'session', unit_price: 2499, cost_price: 900, stock_qty: 0, reorder_level: 0, category: 'Cleaning', is_service: 1 },
       ],
       voice_prompts: [
-        "Show me today's revenue",
+        "Show me today's sales",
+        'Add a client',
         'Open bookings',
-        "Show this month's performance",
-        'Open customers',
+        'Show pending tasks',
+        'Open reports',
       ],
     },
     other: {
       label: 'Other SMB',
       subtitle: 'Flexible sales, inventory, customer accounts & reports',
       accent: 'lime',
+      terms: { person: 'customer', persons: 'customers', catalog: 'product', catalogs: 'products', sale: 'sale', inventoryLabel: 'catalog & stock' },
       nav: [
         { id: 'overview', label: 'Dashboard', icon: 'grid' },
         { id: 'sales', label: 'Sales & Ledger', icon: 'receipt' },
@@ -194,10 +208,10 @@ window.WFV = window.WFV || {};
         { name: 'Popular Pack B', unit: 'pack', unit_price: 120, cost_price: 85, stock_qty: 6, reorder_level: 10, category: 'General' },
       ],
       voice_prompts: [
-        "Show me today's revenue",
-        'Which products are running low?',
-        "Show this month's performance",
-        'Open customers',
+        "Show me today's sales",
+        'Add a customer',
+        'Show all products',
+        'Open reports',
       ],
     },
   };
@@ -709,7 +723,7 @@ window.WFV = window.WFV || {};
     das: 10, ten: 10, 'दस': 10,
     pandrah: 15, fifteen: 15, 'पंद्रह': 15,
     bees: 20, twenty: 20, 'बीस': 20,
-    pachees: 25, twentyfive: 25, 'पच्चीस': 25,
+    pachees: 25, 'पच्चीस': 25,
     tees: 30, thirty: 30, 'तीस': 30,
     chalis: 40, forty: 40, 'चालीस': 40,
     pachas: 50, fifty: 50, 'पचास': 50,
@@ -719,40 +733,124 @@ window.WFV = window.WFV || {};
 
   const UNIT_MAP = [
     [/^(litres?|liters?|ltrs?|l|लीटर|लिटर)$/i, 'L'],
+    [/^(ml|millilitres?|milliliters?|मिली)$/i, 'ml'],
     [/^(kgs?|kilos?|kilograms?|किलो)$/i, 'kg'],
+    [/^(grams?|gms?|gm|g|ग्राम)$/i, 'g'],
     [/^(packets?|packs?|pkts?|पैकेट)$/i, 'pack'],
     [/^(boxes?|box|बॉक्स|डिब्बे|डिब्बा)$/i, 'box'],
     [/^(bags?|बोरी)$/i, 'bag'],
-    [/^(strips?|स्ट्रिप)$/i, 'strip'],
-    [/^(bottles?|बोतल)$/i, 'bottle'],
-    [/^(pieces?|pcs?|pc|पीस)$/i, 'piece'],
     [/^(sacks?|बोरा)$/i, 'sack'],
     [/^(cartons?|कार्टन)$/i, 'carton'],
+    [/^(cases?|केस)$/i, 'case'],
+    [/^(bundles?|बंडल)$/i, 'bundle'],
+    [/^(crates?|क्रेट)$/i, 'crate'],
+    [/^(dozens?|doz|दर्जन)$/i, 'dozen'],
+    [/^(trays?|ट्रे)$/i, 'tray'],
+    [/^(tons?|tonnes?|टन)$/i, 'ton'],
+    [/^(quintals?|क्विंटल)$/i, 'quintal'],
+    [/^(strips?|स्ट्रिप)$/i, 'strip'],
+    [/^(tablets?|tabs?|गोली|टैबलेट)$/i, 'tablet'],
+    [/^(capsules?|caps?|कैप्सूल)$/i, 'capsule'],
+    [/^(tubes?|ट्यूब)$/i, 'tube'],
+    [/^(vials?|शीशी)$/i, 'vial'],
+    [/^(bottles?|बोतल)$/i, 'bottle'],
+    [/^(pieces?|pcs?|pc|पीस)$/i, 'piece'],
+    [/^(meters?|metres?|mtrs?|मीटर)$/i, 'm'],
+    [/^(feet|foot|ft|फीट)$/i, 'ft'],
+    [/^(visits?|विजिट)$/i, 'visit'],
+    [/^(sessions?|सत्र)$/i, 'session'],
+    [/^(hours?|hrs?|घंटे)$/i, 'hour'],
     [/^(units?|यूनिट)$/i, 'unit'],
   ];
 
-  const PRODUCT_ALIASES = {
-    doodh: 'milk', dudh: 'milk', 'दूध': 'milk', milk: 'milk',
-    cheeni: 'sugar', chini: 'sugar', 'चीनी': 'sugar', 'शक्कर': 'sugar', sugar: 'sugar',
-    chawal: 'rice', 'चावल': 'rice', rice: 'rice',
-    atta: 'wheat atta', aata: 'wheat atta', 'आटा': 'wheat atta',
-    tel: 'oil', 'तेल': 'oil', oil: 'oil',
-    chai: 'tea', 'चाय': 'tea', tea: 'tea',
-    dahi: 'curd', 'दही': 'curd', curd: 'curd',
-    paneer: 'paneer', 'पनीर': 'paneer',
-    biscuit: 'biscuits', biscuits: 'biscuits', 'बिस्कुट': 'biscuits',
-    dal: 'toor dal', daal: 'toor dal', 'दाल': 'toor dal',
-    paracetamol: 'paracetamol 500mg',
-    cement: 'portland cement',
+  const BUSINESS_ALIASES = {
+    retail: {
+      doodh: 'milk', dudh: 'milk', 'दूध': 'milk',
+      cheeni: 'sugar', chini: 'sugar', 'चीनी': 'sugar', 'शक्कर': 'sugar',
+      chawal: 'rice', 'चावल': 'rice',
+      atta: 'wheat atta', aata: 'wheat atta', 'आटा': 'wheat atta',
+      tel: 'oil', 'तेल': 'oil',
+      chai: 'tea', 'चाय': 'tea',
+      biscuit: 'biscuits', 'बिस्कुट': 'biscuits',
+      dal: 'toor dal', daal: 'toor dal', 'दाल': 'toor dal',
+    },
+    dairy: {
+      doodh: 'milk', dudh: 'milk', 'दूध': 'milk',
+      dahi: 'curd', 'दही': 'curd',
+      paneer: 'paneer', 'पनीर': 'paneer',
+    },
+    pharmacy: {
+      paracetamol: 'paracetamol 500mg',
+      amoxicillin: 'amoxicillin 500mg',
+      ors: 'ors electrolyte pack',
+    },
+    hardware: {
+      cement: 'portland cement',
+      pipe: 'pvc pipe',
+      putty: 'wall putty',
+      screw: 'steel screws',
+    },
+    wholesale: {
+      chawal: 'rice', 'चावल': 'rice',
+      cheeni: 'sugar', chini: 'sugar', 'चीनी': 'sugar',
+      tel: 'oil', 'तेल': 'oil',
+      biscuit: 'biscuits', 'बिस्कुट': 'biscuits',
+    },
+    services: {},
+    other: {
+      doodh: 'milk', dudh: 'milk', 'दूध': 'milk',
+      cheeni: 'sugar', chini: 'sugar', 'चीनी': 'sugar',
+      chawal: 'rice', 'चावल': 'rice',
+    },
   };
 
+  const UNIT_PATTERN_STR = 'litres?|liters?|ltrs?|millilitres?|milliliters?|ml|kgs?|kilos?|kilograms?|grams?|gms?|gm|packets?|packs?|pkts?|boxes?|box|bags?|sacks?|cartons?|cases?|bundles?|crates?|dozens?|doz|trays?|tons?|tonnes?|quintals?|strips?|tablets?|tabs?|capsules?|caps?|tubes?|vials?|bottles?|pieces?|pcs?|pc|meters?|metres?|mtrs?|feet|foot|ft|visits?|sessions?|hours?|hrs?|units?|l|g|लीटर|लिटर|मिली|किलो|ग्राम|पैकेट|बॉक्स|डिब्बे|डिब्बा|बोरी|बोरा|कार्टन|केस|बंडल|क्रेट|दर्जन|ट्रे|टन|क्विंटल|स्ट्रिप|गोली|टैबलेट|कैप्सूल|ट्यूब|शीशी|बोतल|पीस|मीटर|फीट|विजिट|सत्र|घंटे|यूनिट';
+
+  function getBizModule(biz) {
+    const t = normalizeBusinessType(biz && biz.business_type, 'retail');
+    return MODULES[t] || MODULES.retail;
+  }
+
+  function getBizTerms(biz) {
+    const mod = getBizModule(biz);
+    return mod.terms || { person: 'customer', persons: 'customers', catalog: 'product', catalogs: 'products', sale: 'sale', inventoryLabel: 'inventory' };
+  }
+
+  function getBizFeatures(biz) {
+    return getBizModule(biz).features || {};
+  }
+
+  function getAllowedViews(biz) {
+    const nav = getBizModule(biz).nav || [];
+    const set = new Set(nav.map((n) => n.id));
+    set.add('overview');
+    return set;
+  }
+
   function normalizeDevanagariDigits(str) {
-    return String(str || '').replace(/[०-९]/g, (ch) => DEVA_DIGITS[ch] || ch);
+    return String(str || '')
+      .replace(/[०-९]/g, (ch) => DEVA_DIGITS[ch] || ch)
+      .replace(/\u093C/g, '');
+  }
+
+  function normalizePhoneNumber(raw) {
+    const cleaned = normalizeDevanagariDigits(raw).replace(/[\s\-()]/g, '');
+    if (/^\+91\d{10}$/.test(cleaned)) return cleaned.slice(3);
+    if (/^91\d{10}$/.test(cleaned)) return cleaned.slice(2);
+    if (/^\d{10}$/.test(cleaned)) return cleaned;
+    return null;
+  }
+
+  function extractPhoneNumber(text) {
+    const norm = normalizeDevanagariDigits(text);
+    const m = norm.match(/(?:\+91[\s-]?)?(?:\d[\s-]?){9}\d/);
+    if (!m) return null;
+    return normalizePhoneNumber(m[0]);
   }
 
   function detectLang(raw) {
     if (/[\u0900-\u097F]/.test(raw)) return 'hi';
-    if (/\b(aaj|kitni|kitna|kitne|karo|kardo|dikhao|batao|jodo|doodh|cheeni|chawal|bikri|bacha|nayi|naya|ek|mujhe|haan|nahi|mat|mera|meri|ka|ki|ke|mein|ko|se|par|hai|tha)\b/i.test(raw)) {
+    if (/\b(aaj|kitni|kitna|kitne|karo|kardo|dikhao|batao|jodo|jod|doodh|cheeni|chawal|bikri|bacha|nayi|naya|ek|mujhe|haan|nahi|mat|mera|meri|ka|ki|ke|mein|ko|se|par|hai|tha|liye|kholo|banao|badlo|kiya|diye|diya)\b/i.test(raw)) {
       return 'hinglish';
     }
     return 'en';
@@ -775,20 +873,16 @@ window.WFV = window.WFV || {};
       .join(' ');
   }
 
+  function escapeRegex(s) {
+    return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
   function extractQtyAndUnit(text) {
     const norm = normalizeDevanagariDigits(text);
-    const numUnitRe = /(\d+(?:\.\d+)?)\s*(litres?|liters?|ltrs?|kgs?|kilos?|kilograms?|packets?|packs?|pkts?|boxes?|box|bags?|strips?|bottles?|pieces?|pcs?|pc|sacks?|cartons?|units?|l|लीटर|लिटर|किलो|पैकेट|बॉक्स|डिब्बे|डिब्बा|बोरी|स्ट्रिप|बोतल|पीस|यूनिट)\b/i;
+    const numUnitRe = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(${UNIT_PATTERN_STR})(?=\\s|$|[.,!?।])`, 'i');
     const m = norm.match(numUnitRe);
-    if (m) {
-      return { qty: Number(m[1]), unit: normalizeUnit(m[2]) || 'unit', rawMatch: m[0] };
-    }
-    // Devanagari word boundary safe check for units
-    const hiUnitRe = /(\d+(?:\.\d+)?)\s*(लीटर|लिटर|किलो|पैकेट|बॉक्स|डिब्बे|डिब्बा|बोरी|स्ट्रिप|बोतल|पीस|यूनिट)/;
-    const mh = norm.match(hiUnitRe);
-    if (mh) {
-      return { qty: Number(mh[1]), unit: normalizeUnit(mh[2]) || 'unit', rawMatch: mh[0] };
-    }
-    // Word number + unit (e.g., "ten litres", "do packet")
+    if (m) return { qty: Number(m[1]), unit: normalizeUnit(m[2]) || 'unit', rawMatch: m[0] };
+
     const tokens = norm.toLowerCase().replace(/[,!?।]/g, ' ').split(/\s+/).filter(Boolean);
     for (let i = 0; i < tokens.length; i++) {
       const val = Object.prototype.hasOwnProperty.call(NUMBER_WORDS, tokens[i]) ? NUMBER_WORDS[tokens[i]] : NaN;
@@ -797,8 +891,11 @@ window.WFV = window.WFV || {};
         if (u) return { qty: val, unit: u, rawMatch: `${tokens[i]} ${tokens[i + 1]}` };
       }
     }
-    // Plain number (excluding currency context)
-    const plain = norm.match(/(?:^|\s)(\d+(?:\.\d+)?)(?=\s|$|[.,!?।])/);
+    const stripped = norm
+      .replace(/(?:\+91[\s-]?)?(?:\d[\s-]?){9}\d/g, ' ')
+      .replace(/(?:₹|rs\.?|inr|rupees?|रुपये|रुपए)\s*[\d,]+(?:\.\d+)?/gi, ' ')
+      .replace(/[\d,]+(?:\.\d+)?\s*(?:rs\.?|inr|rupees?|रुपये|रुपए)/gi, ' ');
+    const plain = stripped.match(/(?:^|\s)(\d+(?:\.\d+)?)(?=\s|$|[.,!?।])/);
     if (plain) return { qty: Number(plain[1]), unit: null, rawMatch: plain[0].trim() };
     for (const tok of tokens) {
       if (tok !== 'a' && tok !== 'an' && tok !== 'ek' && Object.prototype.hasOwnProperty.call(NUMBER_WORDS, tok)) {
@@ -814,77 +911,100 @@ window.WFV = window.WFV || {};
     if (m1) return Number(m1[1]);
     const m2 = norm.match(/(\d+(?:\.\d+)?)\s*(?:rs\.?|inr|rupees?|रुपये|रुपए)/i);
     if (m2) return Number(m2[1]);
-    const m3 = norm.match(/\b(?:for|@|at|price|amount|total|of\s+amount)\s*(\d+(?:\.\d+)?)\b/i);
-    if (m3) return Number(m3[1]);
+    const m3 = norm.match(/\b(?:for|@|at|price|amount|total|worth)\s+(?:of\s+)?(\d+(?:\.\d+)?)(?:\s+([^\s.,!?।]+))?/i);
+    if (m3 && !(m3[2] && normalizeUnit(m3[2]))) return Number(m3[1]);
     return null;
   }
 
   function cleanProductCandidate(raw) {
-    let s = normalizeDevanagariDigits(raw).trim();
-    s = s.replace(/[.,!?।]/g, ' ');
-    // Strip leading command verbs and trailing prepositions/phrases
+    let s = normalizeDevanagariDigits(raw).trim().replace(/[.,!?।]/g, ' ');
     s = s
-      .replace(/^\s*(?:please\s+|can you\s+|could you\s+)?(?:add|record\s+(?:a\s+)?sale(?:\s+of)?|sell|sold|new\s+sale(?:\s+of)?|update|set|change|check|how\s+much|how\s+many|stock\s+of|mujhe|mere|ek|nayi|naya)(?:\s+|$)/i, '')
-      .replace(/\b(?:to\s+(?:my\s+)?(?:inventory|stock|catalog)|in\s+(?:my\s+)?(?:inventory|stock|catalog)|into\s+inventory|stock\s+mein|in\s+stock|to|stock|inventory|available|is\s+available|are\s+available|left|remaining|batao|dikhao|karo|kardo|add\s+karo|update\s+karo|jod\s+do|jodo|becha|hai|hain|bacha|bache|kitna|kitni|kitne|ka|ki|ke|for|rs\.?|inr|rupees?|on\s+credit|by\s+cash|with\s+upi|cash|upi|credit|bank|card|please|litres?|liters?|ltrs?|kgs?|kilos?|kilograms?|packets?|packs?|pkts?|boxes?|box|bags?|strips?|bottles?|pieces?|pcs?|pc|sacks?|cartons?|units?|of|record|sales?)\b/gi, ' ')
-      .replace(/(?:लीटर|लिटर|किलो|पैकेट|बॉक्स|डिब्बे|डिब्बा|बोरी|स्ट्रिप|बोतल|पीस|यूनिट|स्टॉक|में|जोड़\s*दो|जोड़ो|ऐड\s*करो|करो|है|हैं|कितना|कितनी|कितने|बचा|उपलब्ध|रुपये|रुपए|का|की|के)/g, ' ')
+      .replace(/(?:\+91[\s-]?)?(?:\d[\s-]?){9}\d/g, ' ')
+      .replace(/(?:₹|rs\.?|inr|rupees?|रुपये|रुपए)\s*[\d,]+(?:\.\d+)?|[\d,]+(?:\.\d+)?\s*(?:rs\.?|inr|rupees?|रुपये|रुपए)/gi, ' ')
+      .replace(/^\s*(?:please\s+|can you\s+|could you\s+|i want to\s+)?(?:add|create|register|record\s+(?:a\s+)?sale(?:\s+of)?|sell|sold|bought|purchased|new\s+sale(?:\s+of)?|update|set|change|check|how\s+much|how\s+many|stock\s+of|mujhe|mere|ek|nayi|naya)(?:\s+|$)/i, '')
+      .replace(new RegExp(`\\b(?:to\\s+(?:my\\s+)?(?:inventory|stock|catalog)|in\\s+(?:my\\s+)?(?:inventory|stock|catalog)|into\\s+inventory|stock\\s+mein|in\\s+stock|to|stock|inventory|catalog|available|is\\s+available|are\\s+available|left|remaining|batao|dikhao|karo|kardo|add\\s+karo|update\\s+karo|jod\\s+do|jodo|becha|khareeda|kharida|hai|hain|bacha|bache|kitna|kitni|kitne|ka|ki|ke|for|rs\\.?|inr|rupees?|on\\s+credit|by\\s+cash|with\\s+upi|cash|upi|credit|bank|card|please|of|record|sales?|total|amount|price|bills?|invoices?|bought|purchased|product|products|item|items|medicine|medicines|tool|tools|${UNIT_PATTERN_STR})\\b`, 'gi'), ' ')
+      .replace(/(?:लीटर|लिटर|मिली|किलो|ग्राम|पैकेट|बॉक्स|डिब्बे|डिब्बा|बोरी|बोरा|कार्टन|केस|बंडल|क्रेट|दर्जन|ट्रे|टन|क्विंटल|स्ट्रिप|गोली|टैबलेट|कैप्सूल|ट्यूब|शीशी|बोतल|पीस|मीटर|फीट|स्टॉक|में|जोड़\s*दो|जोड़ो|ऐड\s*करो|करो|है|हैं|कितना|कितनी|कितने|बचा|उपलब्ध|रुपये|रुपए|का|की|के)/g, ' ')
       .replace(/\d+(?:\.\d+)?/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
     const words = s.split(' ').filter((w) => w && !Object.prototype.hasOwnProperty.call(NUMBER_WORDS, w.toLowerCase()));
-    const cleaned = words.join(' ').trim();
-    if (!cleaned) return '';
-    return cleaned;
+    return words.join(' ').trim();
   }
 
-  function findProduct(acct, bizId, rawText) {
+  function findProducts(acct, biz, rawText) {
+    const bizId = biz.id;
     const prods = acct.products.filter((p) => p.business_id === bizId && p.is_active);
-    if (!prods.length) return null;
+    if (!prods.length) return { exact: null, matches: [] };
     const normText = normalizeDevanagariDigits(rawText).toLowerCase();
     const candidate = cleanProductCandidate(rawText).toLowerCase();
-    const aliasTarget = PRODUCT_ALIASES[candidate] || null;
+    const aliases = BUSINESS_ALIASES[biz.business_type] || {};
+    const aliasTarget = aliases[candidate] || null;
 
-    // 1. Exact product name match
-    const exact = prods.find((p) => p.name.toLowerCase() === candidate || p.name.toLowerCase() === aliasTarget);
-    if (exact) return exact;
+    const exact = prods.find((p) => p.name.toLowerCase() === candidate || (aliasTarget && p.name.toLowerCase() === aliasTarget));
+    if (exact) return { exact, matches: [exact] };
 
-    // 2. Product name contained in full utterance (longest first)
     const sorted = [...prods].sort((a, b) => b.name.length - a.name.length);
-    const bySub = sorted.find((p) => normText.includes(p.name.toLowerCase()));
-    if (bySub) return bySub;
+    const fullMatches = sorted.filter((p) => {
+      const esc = escapeRegex(p.name.toLowerCase());
+      return new RegExp(`(?:^|[^a-z0-9])${esc}(?:$|[^a-z0-9])`, 'i').test(normText);
+    });
+    if (fullMatches.length) return { exact: fullMatches.length === 1 ? fullMatches[0] : null, matches: fullMatches };
 
-    // 3. Alias word inside utterance matching product name
-    for (const [alias, canonical] of Object.entries(PRODUCT_ALIASES)) {
-      if (normText.includes(alias)) {
-        const hit = sorted.find((p) => p.name.toLowerCase().includes(canonical) || canonical.includes(p.name.toLowerCase()));
-        if (hit) return hit;
-        const hitBase = sorted.find((p) => {
-          const base = canonical.replace(/s$/, '');
-          return p.name.toLowerCase().includes(base);
-        });
-        if (hitBase) return hitBase;
-      }
-    }
-
-    // 4. Candidate token overlap (e.g. "milk" -> "Full Cream Milk")
-    if (candidate) {
-      const candBase = candidate.replace(/s$/, '');
-      const partial = sorted.find((p) => {
-        const pname = p.name.toLowerCase();
-        return pname.includes(candBase) || candBase.includes(pname);
+    for (const [alias, canonical] of Object.entries(aliases)) {
+      const aliasPresent = /[\u0900-\u097F]/.test(alias)
+        ? normText.includes(alias)
+        : new RegExp(`\\b${escapeRegex(alias)}\\b`, 'i').test(normText);
+      if (!aliasPresent) continue;
+      const base = canonical.replace(/s$/, '');
+      const hits = sorted.filter((p) => {
+        const pn = p.name.toLowerCase();
+        return pn.includes(canonical) || pn.includes(base);
       });
-      if (partial) return partial;
+      if (hits.length) return { exact: hits.length === 1 ? hits[0] : null, matches: hits };
     }
-    return null;
+
+    if (candidate && candidate.length >= 2) {
+      const candBase = candidate.replace(/s$/, '');
+      const hits = sorted.filter((p) => p.name.toLowerCase().includes(candBase));
+      if (hits.length) return { exact: hits.length === 1 ? hits[0] : null, matches: hits };
+    }
+    return { exact: null, matches: [] };
+  }
+
+  function findCustomers(acct, bizId, rawText) {
+    const custs = acct.customers.filter((c) => c.business_id === bizId && c.is_active);
+    if (!custs.length) return [];
+    const norm = normalizeDevanagariDigits(rawText).toLowerCase();
+    const full = custs.filter((c) => new RegExp(`\\b${escapeRegex(c.name.toLowerCase())}\\b`, 'i').test(norm));
+    if (full.length) return full;
+    return custs.filter((c) => {
+      const first = c.name.trim().toLowerCase().split(/\s+/)[0];
+      if (!first || first.length < 2) return false;
+      return new RegExp(`\\b${escapeRegex(first)}\\b`, 'i').test(norm);
+    });
+  }
+
+  function extractPersonName(raw) {
+    let s = normalizeDevanagariDigits(raw).trim().replace(/[.,!?।]/g, ' ');
+    s = s
+      .replace(/(?:\+91[\s-]?)?(?:\d[\s-]?){9}\d/g, ' ')
+      .replace(/(?:₹|rs\.?|inr|rupees?|रुपये|रुपए)\s*[\d,]+(?:\.\d+)?/gi, ' ')
+      .replace(/\b(please|can you|could you|i want to|would like to|add|create|register|save|new|find|search|show|check|get|update|change|set|edit|my|to|list|account|profile|record|details|info|information|balance|due|dues|phone|number|mobile|address|note|notes|for|of|as|a|an|the|named|called|with|customer|customers|dealer|dealers|patient|patients|contractor|contractors|client|clients|mera|meri|nayi|naya|ek|jodo|jod|do|karo|kardo|banao|dikhao|batao|ka|ki|ke|ko|mein|se|hai|kitna|kitni|bakaya|nam|naam)\b/gi, ' ')
+      .replace(/(?:कृपया|नया|नई|एक|ग्राहक|डीलर|मरीज़|मरीज|ठेकेदार|क्लाइंट|जोड़ो|जोड़\s*दो|ऐड\s*करो|करो|बनाओ|दिखाओ|बताओ|खोजो|बकाया|खाता|फोन|नंबर|पता|नाम|का|की|के|को|में|है)/g, ' ')
+      .replace(/\d+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return s ? titleCase(s) : '';
   }
 
   function isConfirmPhrase(text) {
     const t = String(text || '').trim().toLowerCase().replace(/[.!?।]+$/g, '');
-    return /^(yes|yes please|yes confirm|confirm|confirmed|ok|ok confirm|okay|proceed|go ahead|sure|sure confirm|haan|haan ji|ha|ha confirm|haan kar do|kar do|kardo|हाँ|हां जी|हाँ कर दो|पुष्टि|पुष्टि करो|ठीक है|ठीक है पुष्टि)$/.test(t);
+    return /^(yes|yes please|yes confirm|yes save|confirm|confirmed|ok|ok confirm|okay|proceed|go ahead|sure|sure confirm|save it|haan|haan ji|ha|ha confirm|haan kar do|kar do|kardo|save karo|हाँ|हां जी|हाँ कर दो|पुष्टि|पुष्टि करो|ठीक है|ठीक है पुष्टि)$/.test(t);
   }
 
   function isCancelPhrase(text) {
     const t = String(text || '').trim().toLowerCase().replace(/[.!?।]+$/g, '');
-    return /^(no|no thanks|cancel|cancel it|never mind|nevermind|stop|abort|nahi|nahi cancel|cancel karo|mat karo|mat|नहीं|रद्द|रद्द करो|मत करो)$/.test(t);
+    return /^(no|no thanks|cancel|cancel it|never mind|nevermind|stop|abort|dont|don't|nahi|nahi cancel|cancel karo|mat karo|mat|नहीं|रद्द|रद्द करो|मत करो)$/.test(t);
   }
 
   function detectPaymentMethod(text) {
@@ -896,9 +1016,203 @@ window.WFV = window.WFV || {};
     return 'cash';
   }
 
+  function resolveNavDestination(raw, biz) {
+    if (/\b(go\s+back|back|previous\s+page|last\s+page)\b|वापस\s*जाओ|पीछे\s*जाओ/i.test(raw)) return { dest: '__back__', label: 'previous screen' };
+    if (/\b(dashboard|home|overview)\b|डैशबोर्ड|होम/i.test(raw)) return { dest: 'overview', label: 'Dashboard' };
+    if (/\b(restock\s+queue|restock\s+list|reorder\s+list|reorder)\b|रीऑर्डर/i.test(raw)) return { dest: 'reorder', label: biz.business_type === 'wholesale' ? 'Restock Queue' : 'Reorder List' };
+    if (/\b(daily\s+supply|milk\s+supply|dairy\s+supply|deliveries|dairy)\b|डेयरी|सप्लाई/i.test(raw)) return { dest: 'dairy', label: 'Daily Supply' };
+    if (/\b(audit\s+trail|audit|activity|history)\b|ऑडिट|गतिविधि/i.test(raw)) return { dest: 'activity', label: 'Audit Trail' };
+    if (/\b(reports?|analytics|summary)\b|रिपोर्ट/i.test(raw)) return { dest: 'reports', label: 'Reports' };
+    if (/\b(bookings?|appointments?|schedule|tasks?|to-?dos?)\b|बुकिंग|टास्क/i.test(raw)) return { dest: 'bookings', label: 'Bookings & Tasks' };
+    if (/\b(bulk\s+orders?|sales?|ledger|bills?|invoices?|transactions?)\b|बिक्री|हिसाब|बिल/i.test(raw)) return { dest: 'sales', label: biz.business_type === 'wholesale' ? 'Bulk Orders & Ledger' : 'Sales & Ledger' };
+    if (/\b(customers?|dealers?|patients?|contractors?|clients?)\b|ग्राहक|डीलर|मरीज़|मरीज|ठेकेदार|क्लाइंट/i.test(raw)) return { dest: 'customers', label: titleCase(getBizTerms(biz).persons) };
+    if (/\b(inventory|stock|products?|items?|catalog|medicines?|batches?|tools?|materials?|bulk\s+inventory)\b|इन्वेंटरी|स्टॉक|दवाइयाँ|दवा|सामान|प्रोडक्ट/i.test(raw)) return { dest: 'inventory', label: titleCase(getBizTerms(biz).inventoryLabel) };
+    return null;
+  }
+
+  function parseIntent(raw, biz) {
+    const norm = normalizeDevanagariDigits(raw).trim();
+    const low = norm.toLowerCase();
+    const lang = detectLang(raw);
+    const terms = getBizTerms(biz);
+    const features = getBizFeatures(biz);
+    const { qty, unit } = extractQtyAndUnit(raw);
+    const amount = extractExplicitAmount(raw);
+    const phone = extractPhoneNumber(raw);
+    const paymentMethod = detectPaymentMethod(raw);
+
+    const hasPersonWord = /\b(customers?|dealers?|patients?|contractors?|clients?)\b|ग्राहक|डीलर|मरीज़|मरीज|ठेकेदार|क्लाइंट/i.test(raw);
+    const hasSaleWord = /\b(sales?|sold|sell|bought|purchased|invoices?|bills?)\b|बेचा|बेची|खरीदा|बिक्री|बिल/i.test(raw);
+    const hasExpenseWord = /\b(expenses?|spent|kharcha|kharch|kharche)\b|खर्च|खर्चे/i.test(raw);
+    const hasPurchaseWord = /\b(purchases?|supplier\s+order)\b|खरीद|परचेज/i.test(raw);
+    const hasBulkOrderWord = /\bbulk\s+orders?\b|\bdispatch\s+order\b/i.test(raw);
+    const hasSupplierWord = /\bsuppliers?\b|सप्लायर/i.test(raw);
+    const hasTaskWord = /\b(tasks?|to-?dos?|reminders?)\b|टास्क|याद\s*दिलाओ/i.test(raw);
+    const hasBookingWord = /\b(bookings?|appointments?)\b|^\s*book\s+|बुकिंग/i.test(raw);
+    const hasDeleteWord = /\b(delete|remove|archive|erase|drop)\b|हटाओ|डिलीट|आर्काइव/i.test(raw);
+    const hasPriceEditWord = /\b(change|update|set|edit)\b.*\bprice\b|\bprice\b.*\b(change|update|set|karo)\b|कीमत\s*बदलो/i.test(raw);
+    const hasPaymentWord = /\b(paid|pay|payment|received|diye|diya|chukaya)\b|दिए|दिया|भुगतान/i.test(raw);
+    const hasNavVerb = /^\s*(?:please\s+)?(?:open|go\s+to|navigate\s+to|take\s+me\s+to|switch\s+to|visit|view|show\s+me|show)\b|खोलो|जाओ/i.test(raw);
+    const hasMutationVerb = /\b(add|create|register|record|sell|sold|bought|purchased|update|set|change|edit|delete|remove|archive|make|schedule|complete|finish|mark|restock|plus)\b|जोड़ो|जोड़\s*दो|बनाओ|ऐड|हटाओ|डिलीट|बदलो|बेचा|खरीदा|दर्ज/i.test(raw);
+
+    const frame = {
+      raw, norm, low, lang, bizType: biz.business_type, terms, features,
+      action: 'unsupported', entity: null, navDest: null, navLabel: null, targetLang: null,
+      qty, unit, amount, phone, paymentMethod,
+      isMutation: hasMutationVerb,
+      isPureNav: hasNavVerb && !hasMutationVerb,
+      isHighConfidence: true,
+    };
+
+    if (/\b(switch|change|set|speak|reply|talk)\b.*\b(hindi|हिन्दी|हिंदी)\b|हिन्दी\s*में|हिंदी\s*में/i.test(raw)) {
+      return { ...frame, action: 'set_lang', entity: 'language', targetLang: 'hi' };
+    }
+    if (/\b(switch|change|set|speak|reply|talk)\b.*\b(hinglish)\b/i.test(raw)) {
+      return { ...frame, action: 'set_lang', entity: 'language', targetLang: 'hinglish' };
+    }
+    if (/\b(switch|change|set|speak|reply|talk)\b.*\b(english)\b|अंग्रेजी\s*में/i.test(raw)) {
+      return { ...frame, action: 'set_lang', entity: 'language', targetLang: 'en' };
+    }
+    if (/\b(go\s+back|previous\s+page|last\s+page)\b|^\s*back\s*[.!?।]*\s*$|वापस\s*जाओ|पीछे\s*जाओ/i.test(raw)) {
+      return { ...frame, action: 'back', entity: 'session', navDest: '__back__' };
+    }
+    if (/\b(open|show|go\s+to)\b.*\bsettings?\b|\bvoice\s+settings?\b|सेटिंग्स?\s*खोलो/i.test(raw)) {
+      return { ...frame, action: 'settings', entity: 'settings' };
+    }
+    if (/\b(log\s*out|sign\s*out)\b|लॉग\s*आउट/i.test(raw)) {
+      return { ...frame, action: 'logout', entity: 'session' };
+    }
+
+    if (hasDeleteWord) {
+      if (hasPersonWord) return { ...frame, action: 'delete', entity: 'customer' };
+      if (hasBookingWord) return { ...frame, action: 'delete', entity: 'booking' };
+      if (/\b(products?|items?|medicines?|tools?|services?|stock|inventory)\b|प्रोडक्ट|दवा|सामान/i.test(raw)) return { ...frame, action: 'delete', entity: 'product' };
+      return { ...frame, action: 'delete', entity: 'unknown' };
+    }
+    if (hasPriceEditWord) return { ...frame, action: 'update_price', entity: 'product' };
+    if (hasExpenseWord) return { ...frame, action: 'unsupported_entity', entity: 'expense' };
+    if (hasPurchaseWord) return { ...frame, action: 'unsupported_entity', entity: 'purchase' };
+    if (hasBulkOrderWord && (hasMutationVerb || !hasNavVerb)) return { ...frame, action: 'unsupported_entity', entity: 'bulk_order' };
+    if (hasSupplierWord && hasMutationVerb && !hasTaskWord) return { ...frame, action: 'unsupported_entity', entity: 'supplier' };
+
+    if (/\b(expir(?:y|ing|ed)|expire\s+soon)\b|एक्सपायरी|एक्सपायर/i.test(raw)) {
+      return { ...frame, action: 'expiring', entity: 'product' };
+    }
+
+    if (hasTaskWord) {
+      if (/\b(complete|finish|done|close|mark)\b/i.test(raw)) return { ...frame, action: 'complete_task', entity: 'task' };
+      if (/\b(add|create|new|set|remind|make)\b|जोड़ो|बनाओ|नया|याद\s*दिलाओ/i.test(raw)) return { ...frame, action: 'create', entity: 'task' };
+      return { ...frame, action: 'list', entity: 'task' };
+    }
+
+    if (hasBookingWord) {
+      if (/\b(cancel|delete|remove|reschedule)\b|रद्द|हटाओ/i.test(raw)) return { ...frame, action: 'delete', entity: 'booking' };
+      if (/\b(add|create|new|schedule|make)\b|^\s*book\s+|बनाओ|जोड़ो|नई|करो/i.test(raw) && !/\b(show|list|view|open|my|all)\b/i.test(raw)) {
+        return { ...frame, action: 'create', entity: 'booking' };
+      }
+      return { ...frame, action: 'list', entity: 'booking' };
+    }
+
+    if (hasPersonWord && !hasSaleWord && !hasPaymentWord) {
+      if (/\b(add|create|register|save|new)\b|जोड़ो|जोड़\s*दो|ऐड|नया|नई/i.test(raw) && !/\b(show|list|view|open|all|find|search)\b/i.test(raw)) {
+        return { ...frame, action: 'create', entity: 'customer' };
+      }
+      if (/\b(update|change|set|edit)\b|बदलो|अपडेट/i.test(raw) || (/\b(phone|number|mobile|address|notes?)\b/i.test(raw) && phone)) {
+        return { ...frame, action: 'update', entity: 'customer' };
+      }
+      if (/\b(find|search|balance|due|dues|details?|info|information|account\s+of|who\s+is)\b|खोजो|बकाया|डिटेल|खाता/i.test(raw)) {
+        return { ...frame, action: 'find', entity: 'customer' };
+      }
+      if (/\b(open|go\s+to|navigate)\b|खोलो/i.test(raw) && !/\b(all|list)\b/i.test(raw)) {
+        return { ...frame, action: 'navigate', entity: 'customer', navDest: 'customers', navLabel: titleCase(terms.persons) };
+      }
+      return { ...frame, action: 'list', entity: 'customer' };
+    }
+
+    if (/\b(open|go\s+to|navigate\s+to|take\s+me\s+to|switch\s+to)\b|खोलो|जाओ/i.test(raw) && !/\b(add|create|update|set|change|record|sell|sold|bought|purchased)\b/i.test(raw)) {
+      const nav = resolveNavDestination(raw, biz);
+      if (nav) return { ...frame, action: 'navigate', entity: nav.dest, navDest: nav.dest, navLabel: nav.label };
+    }
+
+    const isSaleMutation = /\b(record|add|create|new|make)\s+(?:a\s+)?(?:sale|bill|invoice)|^\s*(?:sell|sold)\b|\b(bought|purchased)\b|बेचा|बेची|खरीदा|बिक्री\s*दर्ज/i.test(raw);
+    if (!isSaleMutation && (/\b(how\s+much|what\s+(?:is|are|was)|show|give|check|kitni|kitna|batao|report|summary|today'?s?|aaj\s+ki)\b.*\b(sales?|revenue|bikri|earning|income|bills?|invoices?)\b|आज\s*की\s*(कुल\s*)?(बिक्री|सेल|कमाई)|कितनी\s*बिक्री/i.test(raw) || /^\s*(?:today'?s?\s+)?(?:sales?|revenue)\s*[.!?।]*\s*$/i.test(raw))) {
+      if (/\b(month|monthly|profit|performance)\b/i.test(raw)) return { ...frame, action: 'monthly_summary', entity: 'report' };
+      return { ...frame, action: 'sales_summary', entity: 'sale' };
+    }
+
+    if (/\b(month|monthly|performance|profit|reports?|analytics)\b|रिपोर्ट|महीने|मुनाफा/i.test(raw) && !hasMutationVerb) {
+      return { ...frame, action: 'monthly_summary', entity: 'report' };
+    }
+
+    if (isSaleMutation) return { ...frame, action: 'record_sale', entity: 'sale' };
+    if (hasPaymentWord && !hasNavVerb) return { ...frame, action: 'payment', entity: 'payment' };
+
+    if (/\b(all|show|list|view|my)\b.*\b(products?|items?|inventory|catalog|medicines?|tools?|materials?|services?)\b|\b(products?|items?|medicines?|tools?)\s*(dikhao|batao|list)\b|सभी\s*(प्रोडक्ट|सामान|दवाइयाँ)|सारे\s*(प्रोडक्ट|सामान)/i.test(raw)) {
+      return { ...frame, action: 'list', entity: 'product' };
+    }
+    if (/\blow\b|\brunning\s+low\b|khatam|kam\s+stock|कम\s*स्टॉक|खत्म\s*होने/i.test(raw)) {
+      return { ...frame, action: 'low_stock', entity: 'product' };
+    }
+
+    const isAdditive = /\b(add|plus|restock|jod\s*do|jodo)\b|जोड़\s*दो|जोड़ो|ऐड/i.test(raw);
+    if (!isAdditive && (/\b(update|set|change)\b.*\bstock\b|\bstock\s*(?:ko)?\s*\d+.*\b(karo|kardo|set)\b/i.test(raw) || /स्टॉक\s*(को)?\s*[०-९\d]+.*करो/.test(raw))) {
+      return { ...frame, action: 'set_stock', entity: 'product' };
+    }
+    if (/\b(how\s+much|how\s+many|available|availability|stock\s+of|check\s+stock|kitna|kitni|kitne|bacha)\b|कितना.*(है|बचा)|उपलब्ध/i.test(raw)) {
+      return { ...frame, action: 'check_stock', entity: 'product' };
+    }
+    if (isAdditive) {
+      const hasInvCue = qty !== null || unit !== null || /\b(inventory|stock|catalog|products?|items?|medicines?|tools?|materials?)\b|स्टॉक|इन्वेंटरी/i.test(raw);
+      if (hasInvCue) return { ...frame, action: 'add_stock', entity: 'product' };
+      return { ...frame, action: 'unsupported', entity: null, isHighConfidence: false };
+    }
+
+    if (/\breorder\b|\brestock\s+queue\b/i.test(raw)) return { ...frame, action: 'navigate', entity: 'reorder', navDest: 'reorder', navLabel: biz.business_type === 'wholesale' ? 'Restock Queue' : 'Reorder List' };
+    if (/\b(dairy|daily\s+supply|milk\s+supply)\b/i.test(raw)) return { ...frame, action: 'navigate', entity: 'dairy', navDest: 'dairy', navLabel: 'Daily Supply' };
+
+    return { ...frame, action: 'unsupported', entity: null, isHighConfidence: false };
+  }
+
+  function isEscapeCommand(frame) {
+    return frame.isHighConfidence && frame.action !== 'unsupported' && frame.action !== 'delete';
+  }
+
   function executePendingAction(acct, bizId, pending) {
     const biz = acct.businesses.find((b) => b.id === bizId);
+    const terms = getBizTerms(biz);
     const sym = (biz && biz.currency_symbol) || '₹';
+
+    if (pending.type === 'create_customer') {
+      const dup = acct.customers.find((x) => x.business_id === bizId && x.is_active && x.name.toLowerCase() === pending.name.toLowerCase());
+      if (dup) return { ok: false, error: `${titleCase(terms.person)} "${dup.name}" already exists.` };
+      const c = {
+        id: nextId(), business_id: bizId, name: pending.name,
+        phone: pending.phone || '', address: pending.address || '',
+        balance_due: 0, daily_supply_item: '', daily_supply_qty: 0,
+        notes: pending.notes || '', is_active: 1,
+      };
+      acct.customers.push(c);
+      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_customer', summary: `Added ${terms.person}: ${c.name}`, entity_type: 'customer', entity_id: c.id, source: 'voice', created_at: isoNow() });
+      if (!saveStore()) return { ok: false, error: `Could not save ${terms.person} to local browser storage.` };
+      return { ok: true, navigate: 'customers', reply: `Saved ${terms.person} ${c.name}${c.phone ? ` (${c.phone})` : ''} in ${biz.name}.` };
+    }
+
+    if (pending.type === 'update_customer') {
+      const c = acct.customers.find((x) => x.business_id === bizId && x.id === pending.customer_id && x.is_active);
+      if (!c) return { ok: false, error: `${titleCase(terms.person)} not found in ${biz.name}.` };
+      if (pending.phone !== undefined) c.phone = pending.phone;
+      if (pending.address !== undefined) c.address = pending.address;
+      if (pending.notes !== undefined) c.notes = pending.notes;
+      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'update_customer', summary: `Updated ${terms.person}: ${c.name}`, entity_type: 'customer', entity_id: c.id, source: 'voice', created_at: isoNow() });
+      if (!saveStore()) return { ok: false, error: `Could not save ${terms.person} update to local browser storage.` };
+      const changed = [
+        pending.phone !== undefined ? `phone: ${c.phone || 'cleared'}` : '',
+        pending.address !== undefined ? `address: ${c.address || 'cleared'}` : '',
+        pending.notes !== undefined ? 'notes updated' : '',
+      ].filter(Boolean).join(', ');
+      return { ok: true, navigate: 'customers', reply: `Updated ${terms.person} ${c.name} (${changed}).` };
+    }
+
     if (pending.type === 'record_sale') {
       const p = pending.product_id ? acct.products.find((x) => x.business_id === bizId && x.id === pending.product_id && x.is_active) : null;
       const cust = pending.customer_id ? acct.customers.find((x) => x.business_id === bizId && x.id === pending.customer_id && x.is_active) : null;
@@ -907,52 +1221,31 @@ window.WFV = window.WFV || {};
       if (p && !p.is_service && Number(p.stock_qty) < qty) {
         return { ok: false, error: `Insufficient stock for ${p.name}: only ${p.stock_qty} ${p.unit} available.` };
       }
-      if (p && !p.is_service) {
-        p.stock_qty = Number((Number(p.stock_qty) - qty).toFixed(3));
-      }
-      if (cust && pending.payment_method === 'credit') {
-        cust.balance_due = Number((Number(cust.balance_due || 0) + amt).toFixed(2));
-      }
+      if (p && !p.is_service) p.stock_qty = Number((Number(p.stock_qty) - qty).toFixed(3));
+      if (cust && pending.payment_method === 'credit') cust.balance_due = Number((Number(cust.balance_due || 0) + amt).toFixed(2));
       const tx = {
-        id: nextId(),
-        business_id: bizId,
+        id: nextId(), business_id: bizId,
         tx_type: biz && biz.business_type === 'services' ? 'service_invoice' : 'sale',
-        amount: amt,
-        paid_amount: pending.payment_method === 'credit' ? 0 : amt,
-        customer_id: cust ? cust.id : null,
-        customer_name: cust ? cust.name : '',
-        product_id: p ? p.id : null,
-        product_name: p ? p.name : (pending.product_name || ''),
-        quantity: qty,
-        unit: p ? p.unit : (pending.unit || 'unit'),
+        amount: amt, paid_amount: pending.payment_method === 'credit' ? 0 : amt,
+        customer_id: cust ? cust.id : null, customer_name: cust ? cust.name : '',
+        product_id: p ? p.id : null, product_name: p ? p.name : (pending.product_name || ''),
+        quantity: qty, unit: p ? p.unit : (pending.unit || 'unit'),
         payment_method: pending.payment_method || 'cash',
         status: pending.payment_method === 'credit' ? 'pending' : 'completed',
         category: 'Sale',
-        description: pending.description || `Voice sale: ${qty} ${p ? p.unit : (pending.unit || 'unit')} ${p ? p.name : (pending.product_name || 'Item')}`,
-        tx_date: isoDay(0),
-        created_at: isoNow(),
-        source: 'voice',
+        description: pending.description || `Voice ${terms.sale}: ${qty} ${p ? p.unit : (pending.unit || 'unit')} ${p ? p.name : (pending.product_name || 'Item')}`,
+        tx_date: isoDay(0), created_at: isoNow(), source: 'voice',
       };
       acct.transactions.unshift(tx);
-      acct.activity.unshift({
-        id: nextId(), business_id: bizId, action: `create_${tx.tx_type}`,
-        summary: `${tx.description} (${sym}${amt.toLocaleString('en-IN')})`,
-        entity_type: tx.tx_type, entity_id: tx.id, source: 'voice', created_at: isoNow(),
-      });
-      if (!saveStore()) {
-        return { ok: false, error: 'Could not save this sale to local browser storage.' };
-      }
+      acct.activity.unshift({ id: nextId(), business_id: bizId, action: `create_${tx.tx_type}`, summary: `${tx.description} (${sym}${amt.toLocaleString('en-IN')})`, entity_type: tx.tx_type, entity_id: tx.id, source: 'voice', created_at: isoNow() });
+      if (!saveStore()) return { ok: false, error: 'Could not save this sale to local browser storage.' };
       const stockNote = p && !p.is_service ? ` Remaining ${p.name} stock: ${p.stock_qty} ${p.unit}.` : '';
-      return {
-        ok: true,
-        navigate: 'sales',
-        reply: `Recorded sale: ${qty} ${tx.unit} ${tx.product_name || 'order'} for ${sym}${amt.toLocaleString('en-IN')} (${tx.payment_method}).${stockNote}`,
-      };
+      return { ok: true, navigate: 'sales', reply: `Recorded ${terms.sale}: ${qty} ${tx.unit} ${tx.product_name || 'order'} for ${sym}${amt.toLocaleString('en-IN')} (${tx.payment_method}).${stockNote}` };
     }
 
     if (pending.type === 'customer_payment') {
       const cust = acct.customers.find((x) => x.business_id === bizId && x.id === pending.customer_id && x.is_active);
-      if (!cust) return { ok: false, error: 'Customer not found in this business.' };
+      if (!cust) return { ok: false, error: `${titleCase(terms.person)} not found in ${biz.name}.` };
       const amt = Number(pending.amount || 0);
       cust.balance_due = Math.max(0, Number((Number(cust.balance_due || 0) - amt).toFixed(2)));
       const tx = {
@@ -963,50 +1256,110 @@ window.WFV = window.WFV || {};
         tx_date: isoDay(0), created_at: isoNow(), source: 'voice',
       };
       acct.transactions.unshift(tx);
-      acct.activity.unshift({
-        id: nextId(), business_id: bizId, action: 'create_payment',
-        summary: `Payment: ${sym}${amt.toLocaleString('en-IN')} from ${cust.name}`,
-        entity_type: 'payment', entity_id: tx.id, source: 'voice', created_at: isoNow(),
-      });
-      if (!saveStore()) {
-        return { ok: false, error: 'Could not save payment to local browser storage.' };
-      }
-      return {
-        ok: true,
-        navigate: 'customers',
-        reply: `Recorded ${sym}${amt.toLocaleString('en-IN')} payment from ${cust.name}. Balance due is now ${sym}${cust.balance_due.toLocaleString('en-IN')}.`,
-      };
+      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_payment', summary: `Payment: ${sym}${amt.toLocaleString('en-IN')} from ${cust.name}`, entity_type: 'payment', entity_id: tx.id, source: 'voice', created_at: isoNow() });
+      if (!saveStore()) return { ok: false, error: 'Could not save payment to local browser storage.' };
+      return { ok: true, navigate: 'customers', reply: `Recorded ${sym}${amt.toLocaleString('en-IN')} payment from ${cust.name}. Balance due is now ${sym}${cust.balance_due.toLocaleString('en-IN')}.` };
     }
 
+    if (pending.type === 'logout') return { ok: true, control_action: 'logout', reply: 'Signing you out.' };
     return { ok: false, error: 'Unknown pending confirmation action.' };
+  }
+
+  function parseBookingPair(raw) {
+    const bodyPart = normalizeDevanagariDigits(raw)
+      .replace(/^(?:please\s+)?(?:add|create|schedule|make|ek)\s+(?:a\s+)?(?:new\s+)?booking\s*(?:for|of|:|-)?\s*/i, '')
+      .replace(/^(?:please\s+)?book\s+/i, '')
+      .replace(/\b(booking|add\s+karo|karo|banao|ek|new|nayi|tomorrow|kal|today|aaj)\b/gi, ' ')
+      .replace(/(?:नई|एक|बुकिंग|करो|बनाओ|जोड़ो|ऐड\s*करो|कल|आज)/g, ' ')
+      .replace(/(?:₹|rs\.?|inr|rupees?|रुपये|रुपए)\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:rs\.?|inr|rupees?|रुपये|रुपए)/gi, ' ')
+      .replace(/\s+/g, ' ').trim();
+    const parts = bodyPart.split(/\s+(?:for|ke liye)\s+|[,|-]/i).map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 2) return { client: titleCase(parts[0]), service: titleCase(parts.slice(1).join(' ')) };
+    const words = bodyPart.split(/\s+/).filter(Boolean);
+    if (words.length >= 3) return { client: titleCase(words[0]), service: titleCase(words.slice(1).join(' ')) };
+    return null;
+  }
+
+  function commitBooking(acct, biz, client, service, amt, raw, markIdemp, respond, sym) {
+    const bizId = biz.id;
+    const booking = {
+      id: nextId(), business_id: bizId, client_name: client, service_name: service,
+      scheduled_date: /\btomorrow\b|\bkal\b|कल/i.test(raw) ? isoDay(1) : isoDay(0),
+      scheduled_time: '10:00 AM', amount: amt, status: 'scheduled',
+    };
+    acct.bookings.unshift(booking);
+    acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_booking', summary: `Booking: ${service} — ${client}`, entity_type: 'booking', entity_id: booking.id, source: 'voice', created_at: isoNow() });
+    if (!saveStore()) return respond('Could not save booking to browser storage.', { ok: false });
+    markIdemp();
+    return respond(`Created booking for ${client}: ${service} on ${booking.scheduled_date}${amt > 0 ? ` (${sym}${amt.toLocaleString('en-IN')})` : ''}.`, { intent: 'create_booking', refresh_dashboard: true, navigate: 'bookings' });
+  }
+
+  function commitTask(acct, biz, title, raw, markIdemp, respond, allowedViews) {
+    const bizId = biz.id;
+    const task = { id: nextId(), business_id: bizId, title, status: 'pending', due_date: /\btomorrow\b|\bkal\b|कल/i.test(raw) ? isoDay(1) : isoDay(0), created_at: isoNow() };
+    acct.tasks.unshift(task);
+    acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_task', summary: `Task: ${task.title}`, entity_type: 'task', entity_id: task.id, source: 'voice', created_at: isoNow() });
+    if (!saveStore()) return respond('Could not save task to browser storage.', { ok: false });
+    markIdemp();
+    return respond(`Created pending task: "${task.title}" (due ${task.due_date}).`, { intent: 'create_task', refresh_dashboard: true, navigate: allowedViews.has('bookings') ? 'bookings' : null });
+  }
+
+  function commitAddStock(acct, biz, terms, qty, unit, targetName, existing, markIdemp, respond, sym, explicitAmt = null) {
+    const bizId = biz.id;
+    if (existing) {
+      existing.stock_qty = Number((Number(existing.stock_qty) + qty).toFixed(3));
+      if (explicitAmt && explicitAmt > 0 && !existing.unit_price) existing.unit_price = explicitAmt;
+      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'inventory_add', summary: `Added ${qty} ${existing.unit} to ${existing.name}`, entity_type: 'product', entity_id: existing.id, source: 'voice', created_at: isoNow() });
+      if (!saveStore()) return respond('Could not save inventory update to browser storage.', { ok: false });
+      markIdemp();
+      return respond(`Added ${qty} ${existing.unit} to ${existing.name}. New stock: ${existing.stock_qty} ${existing.unit}.`, { intent: 'add_stock', refresh_dashboard: true, navigate: 'inventory' });
+    }
+    const created = {
+      id: nextId(), business_id: bizId, sku: '',
+      category: biz.business_type === 'dairy' ? 'Dairy' : biz.business_type === 'pharmacy' ? 'Medicine' : biz.business_type === 'hardware' ? 'Tools' : biz.business_type === 'wholesale' ? 'Bulk' : 'General',
+      unit: unit || 'unit', unit_price: explicitAmt && explicitAmt > 0 ? explicitAmt : 0, cost_price: 0,
+      stock_qty: qty, reorder_level: Math.max(5, Math.round(qty * 0.2)),
+      is_service: 0, is_active: 1, name: targetName, batch_number: '', expiry_date: '',
+    };
+    acct.products.push(created);
+    acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_product', summary: `Added ${terms.catalog}: ${created.name} (${created.stock_qty} ${created.unit})`, entity_type: 'product', entity_id: created.id, source: 'voice', created_at: isoNow() });
+    if (!saveStore()) return respond('Could not save new item to browser storage.', { ok: false });
+    markIdemp();
+    return respond(
+      `Added ${created.name} (${created.stock_qty} ${created.unit}) to ${biz.name} ${terms.inventoryLabel}.${created.unit_price > 0 ? ` Price: ${sym}${created.unit_price}/${created.unit}.` : ` Price is ${sym}0 — update it in ${titleCase(terms.inventoryLabel)} when ready.`}`,
+      { intent: 'add_product', refresh_dashboard: true, navigate: 'inventory' }
+    );
   }
 
   function executeVoiceCommand(acct, bizId, body = {}) {
     const raw = String(body.text || '').trim();
-    const low = normalizeDevanagariDigits(raw).toLowerCase();
-    const detected_language = detectLang(raw);
-    const isHi = detected_language === 'hi';
-    const isDemo = acct.profileKind === 'demo';
     const biz = acct.businesses.find((b) => b.id === bizId);
+    const terms = getBizTerms(biz);
+    const features = getBizFeatures(biz);
+    const allowedViews = getAllowedViews(biz);
+    const isDemo = acct.profileKind === 'demo';
     const sym = (biz && biz.currency_symbol) || '₹';
     const idemp = body.idempotency_key ? String(body.idempotency_key) : '';
+    const lang = detectLang(raw);
+    const isHi = lang === 'hi';
 
     acct.voiceMessages[bizId] = acct.voiceMessages[bizId] || [];
     acct.voiceIdemp[bizId] = Array.isArray(acct.voiceIdemp[bizId]) ? acct.voiceIdemp[bizId] : [];
+
     const pushLog = (role, msg, extra = {}) => {
       acct.voiceMessages[bizId].push({ id: nextId(), role, text: msg, payload: extra, created_at: isoNow() });
     };
-
     const respond = (reply, opts = {}) => {
+      const safeNav = opts.navigate && (opts.navigate === '__back__' || allowedViews.has(opts.navigate)) ? opts.navigate : null;
       const res = {
         session_id: bizId,
         reply,
         intent: opts.intent || 'local_assistant',
         status: opts.ok === false ? 'error' : 'ok',
-        detected_language,
-        reply_lang: isHi ? 'hi-IN' : 'en-IN',
+        detected_language: opts.detected_language || lang,
+        reply_lang: (opts.detected_language || lang) === 'hi' ? 'hi-IN' : 'en-IN',
         refresh_dashboard: Boolean(opts.refresh_dashboard),
-        navigate: opts.navigate || null,
+        navigate: safeNav,
         control_action: opts.control_action || null,
         requires_confirmation: Boolean(opts.requires_confirmation),
         confirmation_action: opts.confirmation_action || null,
@@ -1017,11 +1370,8 @@ window.WFV = window.WFV || {};
       return res;
     };
 
-    if (!body.confirmed && !body.cancelled) {
-      pushLog('user', raw);
-    }
+    if (!body.confirmed && !body.cancelled) pushLog('user', raw);
 
-    // Duplicate retry guard
     if (idemp && acct.voiceIdemp[bizId].includes(idemp)) {
       return respond('That command was already processed (no duplicate record created).', { intent: 'duplicate' });
     }
@@ -1031,430 +1381,282 @@ window.WFV = window.WFV || {};
       if (acct.voiceIdemp[bizId].length > 50) acct.voiceIdemp[bizId].shift();
     };
 
-    // 1. Handle pending confirmation (button OR natural speech)
+    // P0 — Pending confirmation / cancellation
     const pendingAction = acct.pendingActions[bizId] || null;
     if (body.cancelled || (pendingAction && isCancelPhrase(raw))) {
       delete acct.pendingActions[bizId];
       delete acct.pendingClarification[bizId];
-      if (!pendingAction && body.cancelled) {
-        return respond('No pending action to cancel.', { intent: 'cancelled' });
-      }
+      if (!pendingAction && body.cancelled) return respond('No pending action to cancel.', { intent: 'cancelled' });
       markIdemp();
       return respond(
         isHi ? 'ठीक है, रद्द कर दिया गया। कोई रिकॉर्ड नहीं बदला गया।' : 'Cancelled. No record was created or changed.',
         { intent: 'cancelled' }
       );
     }
-
     if (body.confirmed || (pendingAction && isConfirmPhrase(raw))) {
-      if (!pendingAction) {
-        return respond('There is no pending action to confirm right now.', { intent: 'no_pending', ok: false });
-      }
+      if (!pendingAction) return respond('There is no pending action to confirm right now.', { intent: 'no_pending', ok: false });
       delete acct.pendingActions[bizId];
       const exec = executePendingAction(acct, bizId, pendingAction);
-      if (!exec.ok) {
-        return respond(exec.error, { intent: 'action_failed', ok: false });
-      }
+      if (!exec.ok) return respond(exec.error, { intent: 'action_failed', ok: false });
       markIdemp();
-      return respond(exec.reply, { intent: `${pendingAction.type}_confirmed`, refresh_dashboard: true, navigate: exec.navigate });
+      return respond(exec.reply, {
+        intent: `${pendingAction.type}_confirmed`,
+        refresh_dashboard: pendingAction.type !== 'logout',
+        navigate: exec.navigate || null,
+        control_action: exec.control_action || null,
+      });
     }
-
-    // If user starts a fresh unrelated command, clear stale pending confirmation
     if (pendingAction && !body.confirmed && !body.cancelled) {
       delete acct.pendingActions[bizId];
     }
 
-    // 2. Handle pending clarification follow-up
+    const frame = parseIntent(raw, biz);
+
+    // P1 — Pending clarification WITH new-command escape hatch
     const clar = acct.pendingClarification[bizId] || null;
     if (clar) {
       if (isCancelPhrase(raw)) {
         delete acct.pendingClarification[bizId];
         return respond('Cancelled. No record was created.', { intent: 'cancelled' });
       }
-      if (clar.type === 'add_stock_qty') {
-        const parsedQty = extractQtyAndUnit(raw);
-        if (parsedQty.qty && parsedQty.qty > 0) {
-          delete acct.pendingClarification[bizId];
-          const unit = parsedQty.unit || clar.unit || 'unit';
-          const existing = acct.products.find((p) => p.business_id === bizId && p.is_active && p.name.toLowerCase() === clar.product_name.toLowerCase());
-          if (existing) {
-            existing.stock_qty = Number((Number(existing.stock_qty) + parsedQty.qty).toFixed(3));
-            acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'inventory_add', summary: `Added ${parsedQty.qty} ${existing.unit} ${existing.name}`, entity_type: 'product', entity_id: existing.id, source: 'voice', created_at: isoNow() });
-            if (!saveStore()) return respond('Could not save inventory update to browser storage.', { ok: false });
-            markIdemp();
-            return respond(`Added ${parsedQty.qty} ${existing.unit} to ${existing.name}. New stock: ${existing.stock_qty} ${existing.unit}.`, { intent: 'add_stock', refresh_dashboard: true, navigate: 'inventory' });
+      if (isEscapeCommand(frame)) {
+        delete acct.pendingClarification[bizId];
+      } else {
+        if (clar.type === 'customer_name') {
+          const name = extractPersonName(raw) || raw.replace(/[.,!?।]/g, '').trim();
+          if (!name || name.length < 2) return respond(`Please tell me the ${terms.person}'s name.`, { intent: 'clarify_customer_name' });
+          const dup = acct.customers.find((c) => c.business_id === bizId && c.is_active && c.name.toLowerCase() === name.toLowerCase());
+          if (dup) {
+            delete acct.pendingClarification[bizId];
+            return respond(`${titleCase(terms.person)} "${dup.name}" already exists in ${biz.name}.`, { intent: 'duplicate_customer', ok: false, navigate: 'customers' });
           }
-          const created = {
-            id: nextId(), business_id: bizId, sku: '', category: 'General', unit,
-            unit_price: 0, cost_price: 0, stock_qty: parsedQty.qty, reorder_level: 5,
-            is_service: biz.business_type === 'services' ? 1 : 0, is_active: 1,
-            name: titleCase(clar.product_name), batch_number: '', expiry_date: '',
-          };
-          acct.products.push(created);
-          acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_product', summary: `Added product: ${created.name} (${created.stock_qty} ${created.unit})`, entity_type: 'product', entity_id: created.id, source: 'voice', created_at: isoNow() });
-          if (!saveStore()) return respond('Could not save new product to browser storage.', { ok: false });
-          markIdemp();
-          return respond(`Added ${created.name} with ${created.stock_qty} ${created.unit} stock. Selling price is currently ${sym}0 — update it in Inventory when ready.`, { intent: 'add_product', refresh_dashboard: true, navigate: 'inventory' });
+          acct.pendingClarification[bizId] = { type: 'customer_phone', name: titleCase(name) };
+          saveStore();
+          return respond(`What is ${titleCase(name)}'s 10-digit phone number? (Or say "skip".)`, { intent: 'clarify_customer_phone' });
         }
-      } else if (clar.type === 'sale_amount') {
-        const amt = extractExplicitAmount(raw) || extractQtyAndUnit(raw).qty;
-        if (amt && amt > 0) {
+        if (clar.type === 'customer_phone') {
+          const skipped = /^(skip|none|no phone|na|n\/a|later|छोड़ो|नहीं)$/i.test(raw.trim().replace(/[.,!?।]/g, ''));
+          const phone = skipped ? '' : extractPhoneNumber(raw);
+          if (!skipped && !phone) {
+            return respond(`Please provide a valid 10-digit phone number for ${clar.name}, or say "skip".`, { intent: 'clarify_customer_phone' });
+          }
           delete acct.pendingClarification[bizId];
-          const pending = {
-            type: 'record_sale',
-            product_id: clar.product_id || null,
-            product_name: clar.product_name,
-            quantity: clar.quantity || 1,
-            unit: clar.unit || 'unit',
-            amount: amt,
-            payment_method: clar.payment_method || detectPaymentMethod(raw),
-            description: `Sale: ${clar.quantity || 1} ${clar.unit || 'unit'} ${clar.product_name}`,
-          };
-          acct.pendingActions[bizId] = pending;
+          acct.pendingActions[bizId] = { type: 'create_customer', name: clar.name, phone };
           return respond(
-            `Please confirm sale: ${pending.quantity} ${pending.unit} ${pending.product_name} for ${sym}${pending.amount.toLocaleString('en-IN')} (${pending.payment_method}).`,
-            { intent: 'confirm_sale', requires_confirmation: true, confirmation_action: { label: `Record ${sym}${pending.amount} Sale` } }
+            `Would you like to save ${clar.name}${phone ? ` (${phone})` : ''} as a ${terms.person} in ${biz.name}?`,
+            { intent: 'confirm_customer', requires_confirmation: true, confirmation_action: { label: `Save ${titleCase(terms.person)}` } }
           );
         }
-      } else if (clar.type === 'booking_details') {
-        const parts = raw.split(/[,|-]|\bfor\b/i).map((s) => s.trim()).filter(Boolean);
-        if (parts.length >= 2) {
-          delete acct.pendingClarification[bizId];
-          const clientName = titleCase(parts[0]);
-          const serviceName = titleCase(parts[1]);
-          const amt = extractExplicitAmount(raw) || 0;
-          const booking = {
-            id: nextId(), business_id: bizId, client_name: clientName, service_name: serviceName,
-            scheduled_date: /\btomorrow\b|\bkal\b|कल/i.test(raw) ? isoDay(1) : isoDay(0),
-            scheduled_time: '10:00 AM', amount: amt, status: 'scheduled',
-          };
-          acct.bookings.unshift(booking);
-          acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_booking', summary: `Booking: ${serviceName} — ${clientName}`, entity_type: 'booking', entity_id: booking.id, source: 'voice', created_at: isoNow() });
-          if (!saveStore()) return respond('Could not save booking to browser storage.', { ok: false });
-          markIdemp();
-          return respond(`Created booking for ${clientName}: ${serviceName} on ${booking.scheduled_date}${amt > 0 ? ` (${sym}${amt.toLocaleString('en-IN')})` : ''}.`, { intent: 'create_booking', refresh_dashboard: true, navigate: 'bookings' });
+        if (clar.type === 'add_stock_qty') {
+          const pQty = extractQtyAndUnit(raw);
+          if (pQty.qty && pQty.qty > 0) {
+            delete acct.pendingClarification[bizId];
+            return commitAddStock(acct, biz, terms, pQty.qty, pQty.unit || clar.unit || 'unit', clar.product_name, null, markIdemp, respond, sym);
+          }
+          return respond(`Please provide a valid quantity for ${clar.product_name} (for example: "10 litres").`, { intent: 'clarify_add_qty' });
         }
-        return respond('Please tell me both the client name and service (for example: "Rahul, AC repair").', { intent: 'clarify_booking' });
-      } else if (clar.type === 'task_title') {
+        if (clar.type === 'sale_amount') {
+          const amt = extractExplicitAmount(raw) || extractQtyAndUnit(raw).qty;
+          if (amt && amt > 0) {
+            delete acct.pendingClarification[bizId];
+            const pending = {
+              type: 'record_sale', product_id: clar.product_id || null, product_name: clar.product_name,
+              quantity: clar.quantity || 1, unit: clar.unit || 'unit', amount: amt,
+              payment_method: clar.payment_method || detectPaymentMethod(raw),
+              description: `Sale: ${clar.quantity || 1} ${clar.unit || 'unit'} ${clar.product_name}`,
+            };
+            acct.pendingActions[bizId] = pending;
+            return respond(
+              `Please confirm ${terms.sale}: ${pending.quantity} ${pending.unit} ${pending.product_name} for ${sym}${pending.amount.toLocaleString('en-IN')} (${pending.payment_method}).`,
+              { intent: 'confirm_sale', requires_confirmation: true, confirmation_action: { label: `Record ${sym}${pending.amount} ${titleCase(terms.sale)}` } }
+            );
+          }
+          return respond(`Please tell me the total amount for ${clar.product_name} (for example: "120 rupees").`, { intent: 'clarify_sale_amount' });
+        }
+        if (clar.type === 'booking_details') {
+          const parsed = parseBookingPair(raw);
+          if (parsed) {
+            delete acct.pendingClarification[bizId];
+            return commitBooking(acct, biz, parsed.client, parsed.service, extractExplicitAmount(raw) || 0, raw, markIdemp, respond, sym);
+          }
+          return respond('Please share both client name and service (for example: "Rahul, AC repair" or "Rahul AC repair").', { intent: 'clarify_booking' });
+        }
+        if (clar.type === 'task_title') {
+          delete acct.pendingClarification[bizId];
+          return commitTask(acct, biz, raw.trim(), raw, markIdemp, respond, allowedViews);
+        }
         delete acct.pendingClarification[bizId];
-        const task = { id: nextId(), business_id: bizId, title: raw.trim(), status: 'pending', due_date: isoDay(0), created_at: isoNow() };
-        acct.tasks.unshift(task);
-        acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_task', summary: `Task: ${task.title}`, entity_type: 'task', entity_id: task.id, source: 'voice', created_at: isoNow() });
-        if (!saveStore()) return respond('Could not save task to browser storage.', { ok: false });
+      }
+    }
+
+    // P2 — System & Language Controls
+    if (frame.action === 'set_lang') {
+      const label = frame.targetLang === 'hi' ? 'हिन्दी (Hindi)' : frame.targetLang === 'hinglish' ? 'Hinglish' : 'English';
+      return respond(
+        frame.targetLang === 'hi' ? 'भाषा हिन्दी में बदल दी गई है।' : `Voice language switched to ${label}.`,
+        { intent: 'set_language', control_action: `set_lang:${frame.targetLang}`, detected_language: frame.targetLang === 'hi' ? 'hi' : frame.targetLang === 'hinglish' ? 'hinglish' : 'en' }
+      );
+    }
+    if (frame.action === 'back') return respond('Going back to the previous screen.', { intent: 'go_back', navigate: '__back__' });
+    if (frame.action === 'settings') return respond('Opening voice and backup settings.', { intent: 'open_settings', control_action: 'open_settings' });
+    if (frame.action === 'logout') {
+      acct.pendingActions[bizId] = { type: 'logout' };
+      return respond('Are you sure you want to sign out?', { intent: 'confirm_logout', requires_confirmation: true, confirmation_action: { label: 'Sign Out' } });
+    }
+
+    // P3 — Pure Navigation
+    if (frame.action === 'navigate') {
+      if (frame.navDest === 'inventory' && !features.inventory) {
+        return respond(`Inventory is disabled for ${biz.name} (${getBizModule(biz).label}). Use Bookings & Tasks, Invoices & Payments, or Clients instead.`, { intent: 'module_disabled', ok: false });
+      }
+      if (!allowedViews.has(frame.navDest)) {
+        return respond(`${frame.navLabel || titleCase(frame.navDest)} is not enabled for ${biz.name} (${getBizModule(biz).label}).`, { intent: 'module_disabled', ok: false });
+      }
+      return respond(`Opening ${frame.navLabel || titleCase(frame.navDest)} for ${biz.name}.`, { intent: `open_${frame.navDest}`, navigate: frame.navDest });
+    }
+
+    // P4 — Unsupported explicit mutations
+    if (frame.action === 'delete') {
+      return respond(`Deleting or archiving ${frame.entity === 'unknown' ? 'records' : frame.entity} by voice is not supported in this local preview yet. Please use the UI button if available.`, { intent: 'unsupported_delete', ok: false });
+    }
+    if (frame.action === 'update_price') {
+      return respond(`Changing prices by voice is not supported in this local preview yet. You can update prices in ${titleCase(terms.inventoryLabel)}.`, { intent: 'unsupported_price_edit', ok: false });
+    }
+    if (frame.action === 'unsupported_entity') {
+      if (frame.entity === 'bulk_order') {
+        return respond(`Dedicated wholesale bulk-order management is not implemented yet in this preview (planned for Phase B). You can record a sale or view Bulk Orders & Ledger for now.`, { intent: 'unsupported_bulk_order', ok: false });
+      }
+      return respond(`Recording ${frame.entity} by voice is not supported in this local preview yet. Please use Quick Entry in the UI for expenses or purchases.`, { intent: `unsupported_${frame.entity}`, ok: false });
+    }
+
+    // P4a — Customer / Dealer / Patient / Contractor / Client CRUD
+    if (frame.entity === 'customer') {
+      if (frame.action === 'create') {
+        const name = extractPersonName(raw);
+        if (!name || name.length < 2) {
+          acct.pendingClarification[bizId] = { type: 'customer_name' };
+          saveStore();
+          return respond(isHi ? `ज़रूर! कृपया ${terms.person} का नाम बताएं।` : `Sure! What is the ${terms.person}'s name?`, { intent: 'clarify_customer_name' });
+        }
+        const dup = acct.customers.find((c) => c.business_id === bizId && c.is_active && c.name.toLowerCase() === name.toLowerCase());
+        if (dup) return respond(`${titleCase(terms.person)} "${dup.name}" already exists in ${biz.name}.`, { intent: 'duplicate_customer', ok: false, navigate: 'customers' });
+        if (frame.phone) {
+          acct.pendingActions[bizId] = { type: 'create_customer', name, phone: frame.phone };
+          return respond(
+            `Would you like to save ${name} (${frame.phone}) as a ${terms.person} in ${biz.name}?`,
+            { intent: 'confirm_customer', requires_confirmation: true, confirmation_action: { label: `Save ${titleCase(terms.person)}` } }
+          );
+        }
+        acct.pendingClarification[bizId] = { type: 'customer_phone', name };
+        saveStore();
+        return respond(`What is ${name}'s 10-digit phone number? (Or say "skip".)`, { intent: 'clarify_customer_phone' });
+      }
+      if (frame.action === 'list') {
+        const list = acct.customers.filter((c) => c.business_id === bizId && c.is_active);
+        if (!list.length) return respond(`${biz.name}: no ${terms.persons} added yet. Say "Add a ${terms.person}" to add one.`, { intent: 'list_customers', navigate: 'customers' });
+        const summary = list.slice(0, 6).map((c) => `${c.name}${c.balance_due > 0 ? ` (${sym}${c.balance_due})` : ''}`).join(', ');
+        return respond(`${list.length} ${terms.person}(s) in ${biz.name}: ${summary}${list.length > 6 ? '…' : ''}.`, { intent: 'list_customers', navigate: 'customers' });
+      }
+      if (frame.action === 'find') {
+        const hits = findCustomers(acct, bizId, raw);
+        if (!hits.length) {
+          const name = extractPersonName(raw);
+          return respond(name ? `No ${terms.person} named "${name}" found in ${biz.name}.` : `Which ${terms.person} would you like to find?`, { intent: 'find_customer', ok: !name, navigate: 'customers' });
+        }
+        if (hits.length > 1) return respond(`Multiple ${terms.persons} matched: ${hits.map((c) => c.name).join(', ')}. Please say the full name.`, { intent: 'disambiguate_customer' });
+        const c = hits[0];
+        return respond(`${c.name} (${terms.person}): phone ${c.phone || 'not saved'}, balance due ${sym}${Number(c.balance_due || 0).toLocaleString('en-IN')}${c.address ? `, address ${c.address}` : ''}${c.notes ? `, notes: ${c.notes}` : ''}.`, { intent: 'find_customer', navigate: 'customers' });
+      }
+      if (frame.action === 'update') {
+        const hits = findCustomers(acct, bizId, raw);
+        if (!hits.length) return respond(`Please specify which existing ${terms.person} to update.`, { intent: 'clarify_customer_update', ok: false });
+        if (hits.length > 1) return respond(`Multiple ${terms.persons} matched: ${hits.map((c) => c.name).join(', ')}. Please say the full name.`, { intent: 'disambiguate_customer' });
+        const c = hits[0];
+        const pending = { type: 'update_customer', customer_id: c.id };
+        const preview = [];
+        if (frame.phone) { pending.phone = frame.phone; preview.push(`phone to ${frame.phone}`); }
+        const addrMatch = raw.match(/\baddress\s+(?:to|is|:)\s+(.+)$/i);
+        if (addrMatch && addrMatch[1].trim()) { pending.address = addrMatch[1].trim(); preview.push(`address to "${pending.address}"`); }
+        const noteMatch = raw.match(/\bnotes?\s+(?:to|is|:)\s+(.+)$/i);
+        if (noteMatch && noteMatch[1].trim()) { pending.notes = noteMatch[1].trim(); preview.push(`notes to "${pending.notes}"`); }
+        if (!preview.length) return respond(`What would you like to update for ${c.name} (phone number, address, or notes)?`, { intent: 'clarify_customer_update' });
+        acct.pendingActions[bizId] = pending;
+        return respond(`Please confirm updating ${c.name}: set ${preview.join(' and ')}.`, { intent: 'confirm_customer_update', requires_confirmation: true, confirmation_action: { label: `Update ${c.name}` } });
+      }
+    }
+
+    // P4b — Tasks
+    if (frame.entity === 'task') {
+      if (frame.action === 'complete_task') {
+        const pendingTasks = acct.tasks.filter((t) => t.business_id === bizId && t.status === 'pending');
+        if (!pendingTasks.length) return respond('There are no pending tasks right now.', { intent: 'list_tasks', navigate: allowedViews.has('bookings') ? 'bookings' : null });
+        const idxMatch = frame.low.match(/\b(\d+)\b/);
+        let target = idxMatch ? pendingTasks[Number(idxMatch[1]) - 1] : null;
+        if (!target) target = pendingTasks.find((t) => frame.low.includes(t.title.toLowerCase())) || (pendingTasks.length === 1 ? pendingTasks[0] : null);
+        if (!target) return respond('Please specify which task to complete (for example: "Complete task 1").', { intent: 'clarify_task' });
+        target.status = 'done';
+        acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'complete_task', summary: `Completed task: ${target.title}`, entity_type: 'task', entity_id: target.id, source: 'voice', created_at: isoNow() });
+        if (!saveStore()) return respond('Could not update task in browser storage.', { ok: false });
         markIdemp();
-        return respond(`Added pending task: "${task.title}".`, { intent: 'create_task', refresh_dashboard: true, navigate: 'bookings' });
+        return respond(`Marked task done: "${target.title}".`, { intent: 'complete_task', refresh_dashboard: true, navigate: allowedViews.has('bookings') ? 'bookings' : null });
       }
-      // If user spoke something else entirely, drop stale clarification and parse fresh
-      delete acct.pendingClarification[bizId];
-    }
-
-    // 3. Real local natural-language intents
-
-    // 3a. Tasks — Complete task
-    if (/\b(complete|finish|done|close)\b.*\btask\b|\btask\b.*\b(done|complete|finished)\b/i.test(low)) {
+      if (frame.action === 'create') {
+        const title = raw
+          .replace(/^(?:please\s+)?(?:add|create|set|remind me to|make)\s+(?:a\s+)?(?:new\s+)?(?:task|to-?do|reminder)?\s*(?:to|for|:|-)?\s*/i, '')
+          .replace(/\b(ek|naya|new|task|add\s+karo|karo|banao|jodo)\b/gi, ' ')
+          .replace(/(?:टास्क|जोड़ो|बनाओ|ऐड\s*करो|नया|एक|मुझे|याद\s*दिलाओ)/g, ' ')
+          .replace(/^[:\-\s]+|[:\-\s]+$/g, '').replace(/\s+/g, ' ').trim();
+        if (!title) {
+          acct.pendingClarification[bizId] = { type: 'task_title' };
+          saveStore();
+          return respond('What should I add as the task?', { intent: 'clarify_task' });
+        }
+        return commitTask(acct, biz, title, raw, markIdemp, respond, allowedViews);
+      }
       const pendingTasks = acct.tasks.filter((t) => t.business_id === bizId && t.status === 'pending');
-      if (!pendingTasks.length) return respond('There are no pending tasks right now.', { intent: 'list_tasks', navigate: 'bookings' });
-      const idxMatch = low.match(/\b(\d+)\b/);
-      let target = null;
-      if (idxMatch) {
-        const idx = Number(idxMatch[1]) - 1;
-        if (idx >= 0 && idx < pendingTasks.length) target = pendingTasks[idx];
-      }
-      if (!target) {
-        target = pendingTasks.find((t) => low.includes(t.title.toLowerCase())) || (pendingTasks.length === 1 ? pendingTasks[0] : null);
-      }
-      if (!target) return respond('Please specify which task to complete (for example: "Complete task 1").', { intent: 'clarify_task' });
-      target.status = 'done';
-      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'complete_task', summary: `Completed task: ${target.title}`, entity_type: 'task', entity_id: target.id, source: 'voice', created_at: isoNow() });
-      if (!saveStore()) return respond('Could not update task in browser storage.', { ok: false });
-      markIdemp();
-      return respond(`Marked task done: "${target.title}".`, { intent: 'complete_task', refresh_dashboard: true, navigate: 'bookings' });
-    }
-
-    // 3b. Tasks — Create task
-    if (/\b(add|create|new|set|remind)\b.*\b(task|to-?do|reminder)\b|\btask\b.*\b(add|create|banao|jodo)\b|टास्क\s*(जोड़ो|बनाओ|ऐड)|नया\s*टास्क|याद\s*दिलाओ/i.test(raw)) {
-      const title = raw
-        .replace(/^(?:please\s+)?(?:add|create|set|remind me to|make)\s+(?:a\s+)?(?:new\s+)?(?:task|to-?do|reminder)?\s*(?:to|for|:|-)?\s*/i, '')
-        .replace(/\b(ek|naya|new|task|add\s+karo|karo|banao|jodo)\b/gi, ' ')
-        .replace(/(?:टास्क|जोड़ो|बनाओ|ऐड\s*करो|नया|एक|मुझे|याद\s*दिलाओ)/g, ' ')
-        .replace(/^[:\-\s]+|[:\-\s]+$/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!title) {
-        acct.pendingClarification[bizId] = { type: 'task_title' };
-        saveStore();
-        return respond('What should I add as the task?', { intent: 'clarify_task' });
-      }
-      const task = { id: nextId(), business_id: bizId, title, status: 'pending', due_date: /\btomorrow\b|\bkal\b|कल/i.test(raw) ? isoDay(1) : isoDay(0), created_at: isoNow() };
-      acct.tasks.unshift(task);
-      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_task', summary: `Task: ${task.title}`, entity_type: 'task', entity_id: task.id, source: 'voice', created_at: isoNow() });
-      if (!saveStore()) return respond('Could not save task to browser storage.', { ok: false });
-      markIdemp();
-      return respond(`Created pending task: "${task.title}" (due ${task.due_date}).`, { intent: 'create_task', refresh_dashboard: true, navigate: 'bookings' });
-    }
-
-    // 3c. Tasks — List pending tasks
-    if (/\b(pending|show|list|view|my|all|open)\b.*\btasks?\b|\btasks?\s*(dikhao|batao|list)\b|टास्क\s*(दिखाओ|बताओ)|बकाया\s*टास्क/i.test(raw)) {
-      const pendingTasks = acct.tasks.filter((t) => t.business_id === bizId && t.status === 'pending');
-      if (!pendingTasks.length) {
-        return respond(
-          isHi ? `${biz.name}: अभी कोई पेंडिंग टास्क नहीं है।` : `${biz.name}: no tasks yet.`,
-          { intent: 'list_tasks', navigate: 'bookings' }
-        );
-      }
+      if (!pendingTasks.length) return respond(isHi ? `${biz.name}: अभी कोई पेंडिंग टास्क नहीं है।` : `${biz.name}: no tasks yet.`, { intent: 'list_tasks', navigate: allowedViews.has('bookings') ? 'bookings' : null });
       const summary = pendingTasks.slice(0, 6).map((t, i) => `${i + 1}. ${t.title}`).join('; ');
-      return respond(`${pendingTasks.length} pending task(s): ${summary}.`, { intent: 'list_tasks', navigate: 'bookings' });
+      return respond(`${pendingTasks.length} pending task(s): ${summary}.`, { intent: 'list_tasks', navigate: allowedViews.has('bookings') ? 'bookings' : null });
     }
 
-    // 3d. Bookings — Create booking
-    if (/\b(add|create|new|schedule|make)\b.*\bbookings?\b|\bbookings?\s*(add|create|banao|karo)\b|^\s*book\s+|बुकिंग\s*(करो|बनाओ|जोड़ो|ऐड)|नई\s*बुकिंग/i.test(raw)) {
-      let bodyPart = raw
-        .replace(/^(?:please\s+)?(?:add|create|schedule|make|ek)\s+(?:a\s+)?(?:new\s+)?booking\s*(?:for|of|:|-)?\s*/i, '')
-        .replace(/^(?:please\s+)?book\s+/i, '')
-        .replace(/\b(booking|add\s+karo|karo|banao|ek|new|nayi|tomorrow|kal|today|aaj)\b/gi, ' ')
-        .replace(/(?:नई|एक|बुकिंग|करो|बनाओ|जोड़ो|ऐड\s*करो|कल|आज)/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      const amt = extractExplicitAmount(raw) || 0;
-      bodyPart = bodyPart.replace(/(?:₹|rs\.?|inr|rupees?|रुपये|रुपए)\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:rs\.?|inr|rupees?|रुपये|रुपए)/gi, '').trim();
-      const parts = bodyPart.split(/\s+(?:for|ke liye)\s+|[,|-]/i).map((s) => s.trim()).filter(Boolean);
-      if (parts.length < 2) {
-        acct.pendingClarification[bizId] = { type: 'booking_details' };
-        saveStore();
-        return respond(
-          isHi ? 'बुकिंग जोड़ने के लिए कृपया ग्राहक का नाम और सर्विस बताएं (जैसे: "Rahul, AC repair")।' : 'To create a booking, please tell me the client name and service (for example: "Rahul, AC repair").',
-          { intent: 'clarify_booking' }
-        );
+    // P4c — Bookings
+    if (frame.entity === 'booking') {
+      if (!features.service_bookings) {
+        return respond(`Bookings are only enabled for Service Studio businesses (not ${getBizModule(biz).label}).`, { intent: 'module_disabled', ok: false });
       }
-      const clientName = titleCase(parts[0]);
-      const serviceName = titleCase(parts[1]);
-      const booking = {
-        id: nextId(), business_id: bizId, client_name: clientName, service_name: serviceName,
-        scheduled_date: /\btomorrow\b|\bkal\b|कल/i.test(raw) ? isoDay(1) : isoDay(0),
-        scheduled_time: '10:00 AM', amount: amt, status: 'scheduled',
-      };
-      acct.bookings.unshift(booking);
-      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_booking', summary: `Booking: ${serviceName} — ${clientName}`, entity_type: 'booking', entity_id: booking.id, source: 'voice', created_at: isoNow() });
-      if (!saveStore()) return respond('Could not save booking to browser storage.', { ok: false });
-      markIdemp();
-      return respond(`Created booking for ${clientName}: ${serviceName} on ${booking.scheduled_date}${amt > 0 ? ` (${sym}${amt.toLocaleString('en-IN')})` : ''}.`, { intent: 'create_booking', refresh_dashboard: true, navigate: 'bookings' });
-    }
-
-    // 3e. Bookings — List bookings
-    if (/\bbookings?\b/i.test(raw) || /बुकिंग/.test(raw)) {
+      if (frame.action === 'create') {
+        const parsed = parseBookingPair(raw);
+        if (!parsed) {
+          acct.pendingClarification[bizId] = { type: 'booking_details' };
+          saveStore();
+          return respond(
+            isHi ? 'बुकिंग के लिए कृपया ग्राहक का नाम और सर्विस बताएं (जैसे: "Rahul, AC repair")।' : 'To create a booking, please tell me the client name and service (for example: "Rahul, AC repair").',
+            { intent: 'clarify_booking' }
+          );
+        }
+        return commitBooking(acct, biz, parsed.client, parsed.service, frame.amount || 0, raw, markIdemp, respond, sym);
+      }
       const list = acct.bookings.filter((b) => b.business_id === bizId);
-      if (!list.length) {
-        return respond(
-          isHi ? `${biz.name}: अभी कोई बुकिंग नहीं है।` : `${biz.name}: no bookings yet.`,
-          { intent: 'list_bookings', navigate: 'bookings' }
-        );
-      }
+      if (!list.length) return respond(isHi ? `${biz.name}: अभी कोई बुकिंग नहीं है।` : `${biz.name}: no bookings yet.`, { intent: 'list_bookings', navigate: 'bookings' });
       const summary = list.slice(0, 5).map((b) => `${b.client_name} (${b.service_name}, ${b.scheduled_date})`).join('; ');
       return respond(`${list.length} booking(s) for ${biz.name}: ${summary}.`, { intent: 'list_bookings', navigate: 'bookings' });
     }
 
-    // 3f. Today's sales / revenue check (must run before record_sale)
-    if (/\b(how\s+much|what\s+(is|are|was)|show|check|kitni|kitna|batao|report|total)\b.*\b(sales?|revenue|bikri|earning|income|sale)\b|\b(aaj\s+ki\s+(sales?|bikri)|today'?s?\s+(sales?|revenue))\b|आज\s*की\s*(कुल\s*)?(बिक्री|सेल|कमाई)|कितनी\s*बिक्री/i.test(raw)) {
+    // P4d — Sales
+    if (frame.action === 'sales_summary') {
       const dash = computeDashboard(acct, bizId);
       if (dash.kpis.total_revenue === 0 && dash.kpis.today_orders === 0) {
-        return respond(
-          isHi ? `${biz.name}: अभी कोई बिक्री दर्ज नहीं है (${sym}0)।` : `${biz.name}: no revenue recorded yet (${sym}0 across 0 orders).`,
-          { intent: 'today_revenue' }
-        );
+        return respond(isHi ? `${biz.name}: अभी कोई बिक्री दर्ज नहीं है (${sym}0)।` : `${biz.name}: no revenue recorded yet (${sym}0 across 0 orders).`, { intent: 'today_revenue' });
       }
       const tag = isDemo ? ' (Demo sample data)' : '';
       return respond(
         isHi
           ? `${biz.name}${isDemo ? ' (डेमो डेटा)' : ''}: आज की बिक्री ${sym}${dash.kpis.today_sales.toLocaleString('en-IN')} (${dash.kpis.today_orders} ऑर्डर) है।`
-          : `${biz.name}${tag}: today's sales are ${sym}${dash.kpis.today_sales.toLocaleString('en-IN')} across ${dash.kpis.today_orders} orders (total recorded revenue: ${sym}${dash.kpis.total_revenue.toLocaleString('en-IN')}).`,
+          : `${biz.name}${tag}: today's sales are ${sym}${dash.kpis.today_sales.toLocaleString('en-IN')} across ${dash.kpis.today_orders} orders (total revenue: ${sym}${dash.kpis.total_revenue.toLocaleString('en-IN')}).`,
         { intent: 'today_revenue' }
       );
     }
-
-    // 3g. Record a sale (confirmation-gated!)
-    if (/\b(record\s+(?:a\s+)?sale|add\s+(?:a\s+)?sale|new\s+sale|sell|sold|sale\s+of|make\s+(?:a\s+)?sale)\b|बेचा|बेची|बिक्री\s*दर्ज/i.test(raw)) {
-      const { qty, unit } = extractQtyAndUnit(raw);
-      const explicitAmt = extractExplicitAmount(raw);
-      const prod = findProduct(acct, bizId, raw);
-      const candidateName = prod ? prod.name : titleCase(cleanProductCandidate(raw));
-      const payment_method = detectPaymentMethod(raw);
-
-      if (!prod && !explicitAmt) {
-        if (!candidateName) {
-          return respond('Which product, quantity, and amount should I record for this sale?', { intent: 'clarify_sale' });
-        }
-        return respond(`"${candidateName}" is not in ${biz.name}'s inventory yet. Add it to inventory first, or tell me the sale amount (for example: "Record a sale of 2 ${candidateName} for 120 rupees").`, { intent: 'missing_product', ok: false });
-      }
-
-      const saleQty = qty && qty > 0 ? qty : 1;
-      if (prod && !prod.is_service && Number(prod.stock_qty) < saleQty) {
-        return respond(`Not enough stock for ${prod.name}: only ${prod.stock_qty} ${prod.unit} available, cannot sell ${saleQty}.`, { intent: 'insufficient_stock', ok: false });
-      }
-
-      const saleAmt = explicitAmt !== null ? explicitAmt : (prod && Number(prod.unit_price) > 0 ? Number((prod.unit_price * saleQty).toFixed(2)) : null);
-      if (saleAmt === null || saleAmt <= 0) {
-        acct.pendingClarification[bizId] = {
-          type: 'sale_amount',
-          product_id: prod ? prod.id : null,
-          product_name: prod ? prod.name : (candidateName || 'Item'),
-          quantity: saleQty,
-          unit: prod ? prod.unit : (unit || 'unit'),
-          payment_method,
-        };
-        saveStore();
-        return respond(`${prod ? prod.name : candidateName} has no selling price set yet. What is the total sale amount (for example: "120 rupees")?`, { intent: 'clarify_sale_amount' });
-      }
-
-      const pending = {
-        type: 'record_sale',
-        product_id: prod ? prod.id : null,
-        product_name: prod ? prod.name : (candidateName || 'Item'),
-        quantity: saleQty,
-        unit: prod ? prod.unit : (unit || 'unit'),
-        amount: saleAmt,
-        payment_method,
-        description: `Sale: ${saleQty} ${prod ? prod.unit : (unit || 'unit')} ${prod ? prod.name : (candidateName || 'Item')}`,
-      };
-      acct.pendingActions[bizId] = pending;
-      return respond(
-        `Please confirm sale: ${pending.quantity} ${pending.unit} ${pending.product_name} for ${sym}${pending.amount.toLocaleString('en-IN')} (${pending.payment_method}). Say "Confirm" or tap Confirm below.`,
-        { intent: 'confirm_sale', requires_confirmation: true, confirmation_action: { label: `Record ${sym}${pending.amount} Sale` } }
-      );
-    }
-
-    // 3h. List all products
-    if (/\b(all|show|list|view|my)\b.*\b(products?|items?|inventory|catalog|services?)\b|\b(products?|items?)\s*(dikhao|batao|list)\b|सभी\s*(प्रोडक्ट|सामान)|सारे\s*(प्रोडक्ट|सामान)/i.test(raw)) {
-      const prods = acct.products.filter((p) => p.business_id === bizId && p.is_active);
-      if (!prods.length) {
-        return respond(`${biz.name}: no products added yet. Say "Add 10 litres of milk to inventory" to add one.`, { intent: 'list_products', navigate: 'inventory' });
-      }
-      const list = prods.slice(0, 8).map((p) => (p.is_service ? `${p.name} (${sym}${p.unit_price})` : `${p.name} (${p.stock_qty} ${p.unit})`)).join(', ');
-      return respond(`${prods.length} product(s) in ${biz.name}: ${list}${prods.length > 8 ? '…' : ''}.`, { intent: 'list_products', navigate: 'inventory' });
-    }
-
-    // 3i. Low stock alerts
-    if (/\blow\b|\brunning\s+low\b|khatam|kam\s+stock|कम\s*स्टॉक|खत्म\s*होने/i.test(raw)) {
-      const dash = computeDashboard(acct, bizId);
-      const names = dash.low_stock_items.map((p) => `${p.name} (${p.stock_qty} ${p.unit})`).slice(0, 6).join(', ');
-      return respond(
-        dash.low_stock_items.length
-          ? `${dash.low_stock_items.length} item(s) running low in ${biz.name}: ${names}.`
-          : `No low-stock items in ${biz.name}.`,
-        { intent: 'low_stock', navigate: 'inventory' }
-      );
-    }
-
-    // 3j. Check stock availability for a product
-    if (/\b(how\s+much|how\s+many|available|availability|stock\s+of|check\s+stock|kitna|kitni|kitne|bacha)\b|कितना.*(है|बचा)|उपलब्ध/i.test(raw)) {
-      const prod = findProduct(acct, bizId, raw);
-      if (prod) {
-        return respond(
-          prod.is_service
-            ? `${prod.name} is a service priced at ${sym}${prod.unit_price}/${prod.unit}.`
-            : `${prod.name} available stock in ${biz.name}: ${prod.stock_qty} ${prod.unit}${prod.unit_price > 0 ? ` (price: ${sym}${prod.unit_price}/${prod.unit})` : ''}.`,
-          { intent: 'check_stock', navigate: 'inventory' }
-        );
-      }
-      const cand = cleanProductCandidate(raw);
-      if (cand) {
-        return respond(`"${titleCase(cand)}" is not in ${biz.name}'s inventory yet.`, { intent: 'check_stock', navigate: 'inventory' });
-      }
-    }
-
-    // 3k. Update / set existing product stock (absolute value — never intercept "add karo" / "jod do")
-    const isAdditivePhrase = /\b(add|plus|restock|jod\s*do|jodo)\b|जोड़\s*दो|जोड़ो|ऐड/i.test(raw);
-    if (!isAdditivePhrase && (/\b(update|set|change)\b.*\bstock\b.*\b(to|=)\b|\bstock\s*(?:ko)?\s*\d+.*\b(karo|kardo|set)\b/i.test(raw) || /स्टॉक\s*(को)?\s*[०-९\d]+.*करो/.test(raw))) {
-      const prod = findProduct(acct, bizId, raw);
-      const { qty, unit } = extractQtyAndUnit(raw);
-      if (!prod) {
-        const cand = cleanProductCandidate(raw);
-        return respond(cand ? `I couldn't find "${titleCase(cand)}" in ${biz.name}'s inventory. Say "Add ${qty || 10} ${unit || 'unit'} of ${titleCase(cand)} to inventory" to create it.` : 'Which product stock should I update, and to what quantity?', { intent: 'clarify_stock', ok: false });
-      }
-      if (qty === null || qty < 0) {
-        return respond(`What quantity should I set for ${prod.name}?`, { intent: 'clarify_stock' });
-      }
-      const oldQty = prod.stock_qty;
-      prod.stock_qty = qty;
-      if (unit && !prod.unit) prod.unit = unit;
-      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'inventory_set', summary: `Updated ${prod.name} stock: ${oldQty} → ${prod.stock_qty} ${prod.unit}`, entity_type: 'product', entity_id: prod.id, source: 'voice', created_at: isoNow() });
-      if (!saveStore()) return respond('Could not save stock update to browser storage.', { ok: false });
-      markIdemp();
-      return respond(`Updated ${prod.name} stock from ${oldQty} to ${prod.stock_qty} ${prod.unit}.`, { intent: 'set_stock', refresh_dashboard: true, navigate: 'inventory' });
-    }
-
-    // 3l. Add new product OR add stock to existing product
-    if (/\b(add|restock|plus|jod\s+do|jodo)\b|जोड़\s*दो|जोड़ो|ऐड\s*करो|स्टॉक\s*में/i.test(raw)) {
-      const { qty, unit } = extractQtyAndUnit(raw);
-      const explicitAmt = extractExplicitAmount(raw);
-      const existing = findProduct(acct, bizId, raw);
-      const candRaw = cleanProductCandidate(raw);
-      const targetName = existing ? existing.name : titleCase(PRODUCT_ALIASES[candRaw.toLowerCase()] || candRaw);
-
-      if (!targetName) {
-        return respond('Please tell me the product name and quantity (for example: "Add 10 litres of milk to inventory").', { intent: 'clarify_add_product' });
-      }
-      if (qty === null || qty <= 0) {
-        acct.pendingClarification[bizId] = { type: 'add_stock_qty', product_name: targetName, unit: unit || 'unit' };
-        saveStore();
-        return respond(`How many units of ${targetName} should I add to inventory?`, { intent: 'clarify_add_qty' });
-      }
-      if (existing) {
-        existing.stock_qty = Number((Number(existing.stock_qty) + qty).toFixed(3));
-        if (explicitAmt && explicitAmt > 0 && !existing.unit_price) existing.unit_price = explicitAmt;
-        acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'inventory_add', summary: `Added ${qty} ${existing.unit} to ${existing.name}`, entity_type: 'product', entity_id: existing.id, source: 'voice', created_at: isoNow() });
-        if (!saveStore()) return respond('Could not save inventory update to browser storage.', { ok: false });
-        markIdemp();
-        return respond(`Added ${qty} ${existing.unit} to ${existing.name}. New stock: ${existing.stock_qty} ${existing.unit}.`, { intent: 'add_stock', refresh_dashboard: true, navigate: 'inventory' });
-      }
-      const created = {
-        id: nextId(),
-        business_id: bizId,
-        sku: '',
-        category: biz.business_type === 'dairy' ? 'Dairy' : biz.business_type === 'pharmacy' ? 'Medicine' : 'General',
-        unit: unit || 'unit',
-        unit_price: explicitAmt && explicitAmt > 0 ? explicitAmt : 0,
-        cost_price: 0,
-        stock_qty: qty,
-        reorder_level: Math.max(5, Math.round(qty * 0.2)),
-        is_service: biz.business_type === 'services' ? 1 : 0,
-        is_active: 1,
-        name: targetName,
-        batch_number: '',
-        expiry_date: '',
-      };
-      acct.products.push(created);
-      acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_product', summary: `Added product: ${created.name} (${created.stock_qty} ${created.unit})`, entity_type: 'product', entity_id: created.id, source: 'voice', created_at: isoNow() });
-      if (!saveStore()) return respond('Could not save new product to browser storage.', { ok: false });
-      markIdemp();
-      return respond(
-        `Added ${created.name} (${created.stock_qty} ${created.unit}) to ${biz.name} inventory.${created.unit_price > 0 ? ` Price: ${sym}${created.unit_price}/${created.unit}.` : ` Price is ${sym}0 — update it in Inventory when ready.`}`,
-        { intent: 'add_product', refresh_dashboard: true, navigate: 'inventory' }
-      );
-    }
-
-    // 3m. Customer payment (dynamic amount + confirmation!)
-    if (/\b(paid|pay|payment|diye|diya)\b|दिए|भुगतान/i.test(raw)) {
-      const cust = acct.customers.find((c) => c.business_id === bizId && c.is_active && low.includes(c.name.toLowerCase().split(' ')[0]));
-      const amt = extractExplicitAmount(raw) || extractQtyAndUnit(raw).qty;
-      if (!cust) return respond(`No matching customer found in ${biz.name}. Add the customer first or specify their exact name.`, { intent: 'missing_customer', ok: false });
-      if (!amt || amt <= 0) return respond(`How much did ${cust.name} pay?`, { intent: 'clarify_payment' });
-      const payment_method = detectPaymentMethod(raw);
-      acct.pendingActions[bizId] = { type: 'customer_payment', customer_id: cust.id, amount: amt, payment_method };
-      return respond(
-        `Please confirm payment: ${sym}${amt.toLocaleString('en-IN')} received from ${cust.name} (${payment_method}).`,
-        { intent: 'confirm_payment', requires_confirmation: true, confirmation_action: { label: `Record ${sym}${amt} Payment` } }
-      );
-    }
-
-    // 3n. Navigation & summaries
-    if (/\breorder\b/i.test(raw)) {
-      const dash = computeDashboard(acct, bizId);
-      return respond(`Opened reorder list (${dash.low_stock_items.length} low-stock item(s) in ${biz.name}).`, { intent: 'reorder_list', navigate: 'reorder' });
-    }
-    if (/\b(dairy|supply)\b/i.test(raw) && biz.business_type === 'dairy') {
-      return respond(`Opening daily milk supply for ${biz.name}.`, { intent: 'dairy_supply', navigate: 'dairy' });
-    }
-    if (/\b(month|monthly|performance|profit)\b/i.test(raw)) {
+    if (frame.action === 'monthly_summary') {
       const dash = computeDashboard(acct, bizId);
       return respond(
         dash.kpis.month_revenue === 0
@@ -1463,20 +1665,129 @@ window.WFV = window.WFV || {};
         { intent: 'month_performance', navigate: 'reports' }
       );
     }
-    if (/\bcustomers?\b/i.test(raw)) {
-      const count = acct.customers.filter((c) => c.business_id === bizId && c.is_active).length;
-      return respond(`Opening customers for ${biz.name} (${count} customer(s)).`, { intent: 'open_customers', navigate: 'customers' });
-    }
-    if (/\b(inventory|products?|stock)\b/i.test(raw)) {
-      const count = acct.products.filter((p) => p.business_id === bizId && p.is_active).length;
-      return respond(`Opening inventory for ${biz.name} (${count} product(s)).`, { intent: 'open_inventory', navigate: 'inventory' });
+    if (frame.action === 'record_sale') {
+      const { exact, matches } = findProducts(acct, biz, raw);
+      if (matches.length > 1) return respond(`Multiple items matched: ${matches.map((p) => p.name).join(', ')}. Please specify the exact name.`, { intent: 'disambiguate_product' });
+      const prod = exact;
+      const cand = prod ? prod.name : titleCase(cleanProductCandidate(raw));
+      if (!prod && !frame.amount) {
+        if (!cand) return respond(`Which ${terms.catalog}, quantity, and amount should I record for this ${terms.sale}?`, { intent: 'clarify_sale' });
+        return respond(`"${cand}" is not in ${biz.name}. Add it first, or give the ${terms.sale} amount (for example: "Record a sale of 2 ${cand} for 120 rupees").`, { intent: 'missing_product', ok: false });
+      }
+      const qtyMatchesBareAmount = frame.unit === null && frame.amount !== null && frame.qty === frame.amount;
+      const saleQty = frame.qty && frame.qty > 0 && !qtyMatchesBareAmount ? frame.qty : 1;
+      if (prod && !prod.is_service && Number(prod.stock_qty) < saleQty) {
+        return respond(`Not enough stock for ${prod.name}: only ${prod.stock_qty} ${prod.unit} available, cannot sell ${saleQty}.`, { intent: 'insufficient_stock', ok: false });
+      }
+      const saleAmt = frame.amount !== null ? frame.amount : (prod && Number(prod.unit_price) > 0 ? Number((prod.unit_price * saleQty).toFixed(2)) : null);
+      if (saleAmt === null || saleAmt <= 0) {
+        acct.pendingClarification[bizId] = {
+          type: 'sale_amount', product_id: prod ? prod.id : null, product_name: prod ? prod.name : (cand || 'Item'),
+          quantity: saleQty, unit: prod ? prod.unit : (frame.unit || 'unit'), payment_method: frame.paymentMethod,
+        };
+        saveStore();
+        return respond(`${prod ? prod.name : cand} has no selling price set yet. What is the total ${terms.sale} amount?`, { intent: 'clarify_sale_amount' });
+      }
+      const custHits = findCustomers(acct, bizId, raw);
+      const cust = custHits.length === 1 ? custHits[0] : null;
+      const pending = {
+        type: 'record_sale', product_id: prod ? prod.id : null, product_name: prod ? prod.name : (cand || 'Order'),
+        customer_id: cust ? cust.id : null,
+        quantity: saleQty, unit: prod ? prod.unit : (frame.unit || 'unit'),
+        amount: saleAmt, payment_method: frame.paymentMethod,
+        description: `Sale: ${saleQty} ${prod ? prod.unit : (frame.unit || 'unit')} ${prod ? prod.name : (cand || 'Order')}${cust ? ` — ${cust.name}` : ''}`,
+      };
+      acct.pendingActions[bizId] = pending;
+      return respond(
+        `Please confirm ${terms.sale}: ${pending.quantity} ${pending.unit} ${pending.product_name} for ${sym}${pending.amount.toLocaleString('en-IN')} (${pending.payment_method})${cust ? ` — ${cust.name}` : ''}. Say "Confirm" or tap Confirm below.`,
+        { intent: 'confirm_sale', requires_confirmation: true, confirmation_action: { label: `Record ${sym}${pending.amount} ${titleCase(terms.sale)}` } }
+      );
     }
 
-    // 4. Honest unsupported response
+    // P4e — Payments
+    if (frame.action === 'payment') {
+      const custHits = findCustomers(acct, bizId, raw);
+      if (!custHits.length) return respond(`No matching ${terms.person} found in ${biz.name}. Add the ${terms.person} first or specify their exact name.`, { intent: 'missing_customer', ok: false });
+      if (custHits.length > 1) return respond(`Multiple ${terms.persons} matched: ${custHits.map((c) => c.name).join(', ')}. Please say the full name.`, { intent: 'disambiguate_customer' });
+      const cust = custHits[0];
+      if (frame.amount === null || frame.amount <= 0) {
+        return respond(`Please tell me the exact monetary amount ${cust.name} paid (for example: "${cust.name} paid 500 rupees").`, { intent: 'clarify_payment' });
+      }
+      acct.pendingActions[bizId] = { type: 'customer_payment', customer_id: cust.id, amount: frame.amount, payment_method: frame.paymentMethod };
+      return respond(
+        `Please confirm payment: ${sym}${frame.amount.toLocaleString('en-IN')} received from ${cust.name} (${frame.paymentMethod}).`,
+        { intent: 'confirm_payment', requires_confirmation: true, confirmation_action: { label: `Record ${sym}${frame.amount} Payment` } }
+      );
+    }
+
+    // P4f — Inventory / Catalog
+    if (frame.entity === 'product') {
+      if (!features.inventory) {
+        return respond(`Inventory management is disabled for ${biz.name} (${getBizModule(biz).label}). Use Bookings & Tasks, Clients, or Invoices instead.`, { intent: 'module_disabled', ok: false });
+      }
+      if (frame.action === 'expiring') {
+        if (!features.batch_expiry) return respond('Batch expiry tracking is enabled for Pharmacy & Medical businesses.', { intent: 'module_disabled', ok: false });
+        const dash = computeDashboard(acct, bizId);
+        if (!dash.expiring_soon.length) return respond(`No medicines expiring within 90 days in ${biz.name}.`, { intent: 'expiring_soon', navigate: 'inventory' });
+        return respond(`${dash.expiring_soon.length} medicine(s) expiring soon: ${dash.expiring_soon.map((p) => `${p.name} (${p.expiry_date})`).join(', ')}.`, { intent: 'expiring_soon', navigate: 'inventory' });
+      }
+      if (frame.action === 'list') {
+        const prods = acct.products.filter((p) => p.business_id === bizId && p.is_active);
+        if (!prods.length) return respond(`${biz.name}: no ${terms.catalogs} added yet.`, { intent: 'list_products', navigate: 'inventory' });
+        const list = prods.slice(0, 8).map((p) => (p.is_service ? `${p.name} (${sym}${p.unit_price})` : `${p.name} (${p.stock_qty} ${p.unit})`)).join(', ');
+        return respond(`${prods.length} ${terms.catalog}(s) in ${biz.name}: ${list}${prods.length > 8 ? '…' : ''}.`, { intent: 'list_products', navigate: 'inventory' });
+      }
+      if (frame.action === 'low_stock') {
+        const dash = computeDashboard(acct, bizId);
+        const names = dash.low_stock_items.map((p) => `${p.name} (${p.stock_qty} ${p.unit})`).slice(0, 6).join(', ');
+        return respond(dash.low_stock_items.length ? `${dash.low_stock_items.length} low-stock ${terms.catalog}(s) in ${biz.name}: ${names}.` : `No low-stock ${terms.catalogs} in ${biz.name}.`, { intent: 'low_stock', navigate: 'inventory' });
+      }
+      if (frame.action === 'check_stock') {
+        const { exact, matches } = findProducts(acct, biz, raw);
+        if (matches.length > 1) return respond(`Multiple ${terms.catalogs} matched: ${matches.map((p) => p.name).join(', ')}. Which one do you mean?`, { intent: 'disambiguate_product' });
+        if (exact) return respond(`${exact.name} available stock in ${biz.name}: ${exact.stock_qty} ${exact.unit}${exact.unit_price > 0 ? ` (price: ${sym}${exact.unit_price}/${exact.unit})` : ''}.`, { intent: 'check_stock', navigate: 'inventory' });
+        const cand = cleanProductCandidate(raw);
+        return respond(cand ? `"${titleCase(cand)}" is not in ${biz.name}'s ${terms.inventoryLabel} yet.` : `Which ${terms.catalog} would you like to check?`, { intent: 'check_stock' });
+      }
+      if (frame.action === 'set_stock') {
+        const { exact, matches } = findProducts(acct, biz, raw);
+        if (matches.length > 1) return respond(`Multiple ${terms.catalogs} matched: ${matches.map((p) => p.name).join(', ')}. Which one should I update?`, { intent: 'disambiguate_product' });
+        if (!exact) {
+          const cand = cleanProductCandidate(raw);
+          return respond(cand ? `I couldn't find "${titleCase(cand)}" in ${biz.name}.` : `Which ${terms.catalog} stock should I update?`, { intent: 'clarify_stock', ok: false });
+        }
+        if (frame.qty === null || frame.qty < 0) return respond(`What quantity should I set for ${exact.name}?`, { intent: 'clarify_stock' });
+        const oldQty = exact.stock_qty;
+        exact.stock_qty = frame.qty;
+        acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'inventory_set', summary: `Updated ${exact.name} stock: ${oldQty} → ${exact.stock_qty} ${exact.unit}`, entity_type: 'product', entity_id: exact.id, source: 'voice', created_at: isoNow() });
+        if (!saveStore()) return respond('Could not save stock update to browser storage.', { ok: false });
+        markIdemp();
+        return respond(`Updated ${exact.name} stock from ${oldQty} to ${exact.stock_qty} ${exact.unit}.`, { intent: 'set_stock', refresh_dashboard: true, navigate: 'inventory' });
+      }
+      if (frame.action === 'add_stock') {
+        const { exact, matches } = findProducts(acct, biz, raw);
+        if (matches.length > 1) return respond(`Multiple ${terms.catalogs} matched: ${matches.map((p) => p.name).join(', ')}. Which one should I add stock to?`, { intent: 'disambiguate_product' });
+        const candRaw = cleanProductCandidate(raw);
+        const aliases = BUSINESS_ALIASES[biz.business_type] || {};
+        const targetName = exact ? exact.name : titleCase(aliases[candRaw.toLowerCase()] || candRaw);
+        if (!targetName) return respond(`Please tell me the ${terms.catalog} name and quantity (for example: "Add 10 ${biz.business_type === 'wholesale' ? 'cartons of oil' : 'litres of milk'} to inventory").`, { intent: 'clarify_add_product' });
+        if (frame.qty === null || frame.qty <= 0) {
+          acct.pendingClarification[bizId] = { type: 'add_stock_qty', product_name: targetName, unit: frame.unit || 'unit' };
+          saveStore();
+          return respond(`How many units of ${targetName} should I add to ${terms.inventoryLabel}?`, { intent: 'clarify_add_qty' });
+        }
+        return commitAddStock(acct, biz, terms, frame.qty, frame.unit || 'unit', targetName, exact, markIdemp, respond, sym, frame.amount);
+      }
+    }
+
+    // P5 — Honest business-aware fallback
+    const examples = features.inventory
+      ? `"Add a ${terms.person}", "Show all ${terms.persons}", "Add 10 units of item", "Show all ${terms.catalogs}", "Today's sales", "Open reports"`
+      : `"Add a ${terms.person}", "Show all ${terms.persons}", "Add a booking for Rahul, AC repair", "Create a task to call supplier", "Show pending tasks", "Today's sales"`;
     return respond(
       isHi
-        ? 'यह कमांड अभी लोकल प्रीव्यू में समर्थित नहीं है। आप बोल सकते हैं: "10 लीटर दूध स्टॉक में जोड़ो", "सभी प्रोडक्ट दिखाओ", "आज की बिक्री कितनी हुई?", या "पेंडिंग टास्क दिखाओ"।'
-        : 'Sorry, I couldn\'t execute that command in this local preview (no live AI backend connected). Supported commands include: "Add 10 litres of milk to inventory", "Update milk stock to 30 litres", "How much milk is available?", "Show all products", "Record a sale of 2 milk packets", "Today\'s sales", "Add a booking for Rahul, AC repair", "Create a task to call supplier", and "Show pending tasks".',
+        ? `यह कमांड अभी इस लोकल प्रीव्यू में समर्थित नहीं है (यहाँ लाइव Gemini या Voqalize बैकएंड जुड़ा नहीं है)। आप आज़मा सकते हैं: ${examples}।`
+        : `I can't execute that in this local preview yet (no live AI backend connected). Try: ${examples}.`,
       { intent: 'unsupported', ok: false }
     );
   }
@@ -1704,14 +2015,20 @@ window.WFV = window.WFV || {};
           return { ok: true, business: enrichBiz(biz, acct) };
         }
         if (sub === 'products' && method === 'GET') {
+          if (!getBizFeatures(biz).inventory) return { items: [] };
           return { items: clone(acct.products.filter((p) => p.business_id === bizId && p.is_active)) };
         }
         if (sub === 'products' && method === 'POST') {
+          if (!getBizFeatures(biz).inventory) {
+            const err = new Error('Inventory management is disabled for this business.');
+            err.status = 403;
+            throw err;
+          }
           const p = {
             id: nextId(), business_id: bizId, sku: body.sku || '', category: body.category || 'General',
             unit: body.unit || 'unit', unit_price: Number(body.unit_price || 0), cost_price: Number(body.cost_price || 0),
             stock_qty: Number(body.stock_qty || 0), reorder_level: Number(body.reorder_level || 5),
-            is_service: body.is_service || biz.business_type === 'services' ? 1 : 0, is_active: 1,
+            is_service: body.is_service ? 1 : 0, is_active: 1,
             name: body.name || 'New Item', batch_number: body.batch_number || '', expiry_date: body.expiry_date || '',
           };
           acct.products.push(p);
@@ -1720,6 +2037,11 @@ window.WFV = window.WFV || {};
         }
         const mDelProd = sub.match(/^products\/(\d+)$/);
         if (mDelProd && method === 'DELETE') {
+          if (!getBizFeatures(biz).inventory) {
+            const err = new Error('Inventory management is disabled for this business.');
+            err.status = 403;
+            throw err;
+          }
           const pid = Number(mDelProd[1]);
           const p = acct.products.find((x) => x.business_id === bizId && x.id === pid);
           if (p) p.is_active = 0;
@@ -1731,15 +2053,69 @@ window.WFV = window.WFV || {};
           return { items: clone(acct.customers.filter((c) => c.business_id === bizId && c.is_active)) };
         }
         if (sub === 'customers' && method === 'POST') {
+          const cleanName = String(body.name || '').trim();
+          if (!cleanName) {
+            const err = new Error('Name is required.');
+            err.status = 400;
+            throw err;
+          }
+          const dup = acct.customers.find((x) => x.business_id === bizId && x.is_active && x.name.toLowerCase() === cleanName.toLowerCase());
+          if (dup) {
+            const err = new Error(`"${cleanName}" already exists in this business.`);
+            err.status = 400;
+            throw err;
+          }
+          const rawPhone = String(body.phone || '').trim();
+          const normPhone = rawPhone ? normalizePhoneNumber(rawPhone) : '';
+          if (rawPhone && !normPhone) {
+            const err = new Error('Please enter a valid 10-digit phone number.');
+            err.status = 400;
+            throw err;
+          }
           const c = {
-            id: nextId(), business_id: bizId, name: body.name || 'Customer',
-            phone: body.phone ? 'Demo only' : '', address: body.address || '',
+            id: nextId(), business_id: bizId, name: cleanName,
+            phone: normPhone, address: String(body.address || '').trim(),
             balance_due: Number(body.balance_due || 0),
             daily_supply_item: body.daily_supply_item || '', daily_supply_qty: Number(body.daily_supply_qty || 0),
-            notes: body.notes || '', is_active: 1,
+            notes: String(body.notes || '').trim(), is_active: 1,
           };
           acct.customers.push(c);
-          saveStore();
+          acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'create_customer', summary: `Added ${getBizTerms(biz).person}: ${c.name}`, entity_type: 'customer', entity_id: c.id, source: 'ui', created_at: isoNow() });
+          if (!saveStore()) {
+            const err = new Error('Could not save customer to local browser storage.');
+            err.status = 500;
+            throw err;
+          }
+          return clone(c);
+        }
+        const mPatchCust = sub.match(/^customers\/(\d+)$/);
+        if (mPatchCust && method === 'PATCH') {
+          const cid = Number(mPatchCust[1]);
+          const c = acct.customers.find((x) => x.business_id === bizId && x.id === cid && x.is_active);
+          if (!c) {
+            const err = new Error('Record not found in this business.');
+            err.status = 404;
+            throw err;
+          }
+          if (body.phone !== undefined) {
+            const rawPhone = String(body.phone || '').trim();
+            const normPhone = rawPhone ? normalizePhoneNumber(rawPhone) : '';
+            if (rawPhone && !normPhone) {
+              const err = new Error('Please enter a valid 10-digit phone number.');
+              err.status = 400;
+              throw err;
+            }
+            c.phone = normPhone;
+          }
+          if (body.address !== undefined) c.address = String(body.address || '').trim();
+          if (body.notes !== undefined) c.notes = String(body.notes || '').trim();
+          if (body.name !== undefined && String(body.name || '').trim()) c.name = String(body.name).trim();
+          acct.activity.unshift({ id: nextId(), business_id: bizId, action: 'update_customer', summary: `Updated ${getBizTerms(biz).person}: ${c.name}`, entity_type: 'customer', entity_id: c.id, source: 'ui', created_at: isoNow() });
+          if (!saveStore()) {
+            const err = new Error('Could not save customer update to local browser storage.');
+            err.status = 500;
+            throw err;
+          }
           return clone(c);
         }
         const mDelCust = sub.match(/^customers\/(\d+)\/delete$/);
@@ -1758,25 +2134,32 @@ window.WFV = window.WFV || {};
           return { items: clone(items) };
         }
         if (sub === 'transactions' && method === 'POST') {
-          const prod = acct.products.find((p) => p.business_id === bizId && p.id === Number(body.product_id));
+          const txType = body.tx_type || 'sale';
+          const hasInventory = Boolean(getBizFeatures(biz).inventory);
+          if (!hasInventory && (txType === 'inventory_adjust' || txType === 'purchase' || body.product_id)) {
+            const err = new Error('Inventory management is disabled for this business.');
+            err.status = 403;
+            throw err;
+          }
+          const prod = hasInventory ? acct.products.find((p) => p.business_id === bizId && p.id === Number(body.product_id)) : null;
           const cust = acct.customers.find((c) => c.business_id === bizId && c.id === Number(body.customer_id));
           const qty = Number(body.quantity || 1);
           const amt = Number(body.amount || (prod ? prod.unit_price * qty : 0));
           const tx = {
-            id: nextId(), business_id: bizId, tx_type: body.tx_type || 'sale', amount: amt,
+            id: nextId(), business_id: bizId, tx_type: txType, amount: amt,
             paid_amount: body.payment_method === 'credit' ? 0 : amt,
             customer_id: cust ? cust.id : null, customer_name: cust ? cust.name : '',
             product_id: prod ? prod.id : null, product_name: prod ? prod.name : '',
             quantity: qty, unit: prod ? prod.unit : (body.unit || 'unit'),
             payment_method: body.payment_method || 'cash', status: body.payment_method === 'credit' ? 'pending' : 'completed',
-            category: body.category || body.tx_type || 'Sale',
-            description: body.description || `${body.tx_type || 'sale'}: ${prod ? prod.name : amt}`,
+            category: body.category || txType || 'Sale',
+            description: body.description || `${txType}: ${prod ? prod.name : amt}`,
             tx_date: isoDay(0), created_at: isoNow(), source: 'ui',
           };
-          if (prod && !prod.is_service && body.tx_type === 'sale') prod.stock_qty = Math.max(0, Number(prod.stock_qty) - qty);
-          if (prod && !prod.is_service && body.tx_type === 'inventory_adjust') prod.stock_qty = Number(prod.stock_qty) + qty;
-          if (cust && body.tx_type === 'payment') cust.balance_due = Math.max(0, Number(cust.balance_due) - amt);
-          if (cust && body.tx_type === 'sale' && body.payment_method === 'credit') cust.balance_due = Number(cust.balance_due) + amt;
+          if (prod && !prod.is_service && txType === 'sale') prod.stock_qty = Math.max(0, Number(prod.stock_qty) - qty);
+          if (prod && !prod.is_service && txType === 'inventory_adjust') prod.stock_qty = Number(prod.stock_qty) + qty;
+          if (cust && txType === 'payment') cust.balance_due = Math.max(0, Number(cust.balance_due) - amt);
+          if (cust && txType === 'sale' && body.payment_method === 'credit') cust.balance_due = Number(cust.balance_due) + amt;
           acct.transactions.unshift(tx);
           acct.activity.unshift({ id: nextId(), business_id: bizId, action: `create_${tx.tx_type}`, summary: tx.description, entity_type: tx.tx_type, entity_id: tx.id, source: 'ui', created_at: isoNow() });
           saveStore();
@@ -1840,6 +2223,11 @@ window.WFV = window.WFV || {};
           return { items: clone(acct.reorder.filter((r) => r.business_id === bizId)) };
         }
         if (sub === 'reorder/generate' && method === 'POST') {
+          if (!getBizFeatures(biz).inventory || !getBizFeatures(biz).reordering) {
+            const err = new Error('Reordering is disabled for this business.');
+            err.status = 403;
+            throw err;
+          }
           const existingOpen = new Set(acct.reorder.filter((r) => r.business_id === bizId && r.status === 'open').map((r) => r.product_id));
           acct.products
             .filter((p) => p.business_id === bizId && p.is_active && !p.is_service && Number(p.stock_qty) <= Number(p.reorder_level) && !existingOpen.has(p.id))
@@ -1857,6 +2245,11 @@ window.WFV = window.WFV || {};
         }
         const mRe = sub.match(/^reorder\/(\d+)$/);
         if (mRe && method === 'PATCH') {
+          if (!getBizFeatures(biz).inventory || !getBizFeatures(biz).reordering) {
+            const err = new Error('Reordering is disabled for this business.');
+            err.status = 403;
+            throw err;
+          }
           const r = acct.reorder.find((x) => x.business_id === bizId && x.id === Number(mRe[1]));
           if (r) r.status = body.status || r.status;
           saveStore();
